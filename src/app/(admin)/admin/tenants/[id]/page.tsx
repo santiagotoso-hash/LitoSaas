@@ -8,6 +8,7 @@ import { AdminTenantActions } from "./AdminTenantActions";
 import { PaidUntilCard } from "./PaidUntilCard";
 import { chargeMessage, paymentStatus, toDay } from "@/lib/plans/paid-until";
 import { ContactCard } from "./ContactCard";
+import { ResetPasswordButton } from "./ResetPasswordButton";
 import { getPlanLimits } from "@/lib/plans";
 import { getTenantAccess } from "@/lib/plans/tenant-access";
 import type { Access } from "@/lib/plans/access";
@@ -123,6 +124,7 @@ export default async function TenantDetailsPage({
                         <th className="px-8 py-5">Nome</th>
                         <th className="px-8 py-5">Contato</th>
                         <th className="px-8 py-5">Função</th>
+                        <th className="px-8 py-5">Senha</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -132,6 +134,11 @@ export default async function TenantDetailsPage({
                           <td className="px-8 py-5 text-slate-500 font-medium">{u.email}</td>
                           <td className="px-8 py-5">
                             <Badge variant="outline" className="font-black text-[10px] bg-white border-slate-200">{u.role}</Badge>
+                          </td>
+                          <td className="px-8 py-5">
+                            {u.role !== "SUPERADMIN" && (
+                              <ResetPasswordButton userId={u.id} email={u.email} phone={tenant.phone} />
+                            )}
                           </td>
                         </tr>
                       ))}
