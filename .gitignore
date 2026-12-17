@@ -48,3 +48,6 @@ projeto_completo_para_analise.txt
 # script local de setup com credencial hardcoded — usar prisma/seed.ts
 prisma/full-setup.js
 
+
+# usuários e senhas locais (nunca subir)
+CREDENCIAIS.md

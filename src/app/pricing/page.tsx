@@ -265,8 +265,7 @@ export default async function PricingPage() {
       <footer className="border-t border-white/5 py-10 px-6">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" title="Fale conosco no WhatsApp" className="flex items-center gap-2 font-bold text-slate-400 hover:text-white transition-colors">
-            <Image src="/logo.png" alt="" width={24} height={24} className="w-6 h-6" />
-            LitoSaas
+            <Image src="/litocode-logo.png" alt="LitoCode" width={192} height={40} className="h-10 w-auto" />
           </a>
           <p className="text-slate-600 text-sm">
             © {new Date().getFullYear()} LitoCode · Sistemas e apps sob medida

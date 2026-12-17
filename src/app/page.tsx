@@ -6,7 +6,6 @@ import {
   TrendingUp,
   BarChart2,
   ShoppingBag,
-  Star,
   CheckCircle,
   ArrowRight,
   ChevronRight,
@@ -17,27 +16,6 @@ export const metadata = {
   description:
     "Controle seu estoque, vendas e lucro em um só lugar. Feito para quem trabalha com produtos personalizados.",
 };
-
-const TESTIMONIALS = [
-  {
-    name: "Camila R.",
-    role: "Vendedora · Tubetes personalizados",
-    text: "Antes eu perdia venda porque não sabia o que tinha em estoque. Com o LitoSaas, isso acabou. Sei exatamente o que tenho e quanto lucrei no mês.",
-    rating: 5,
-  },
-  {
-    name: "Diego P.",
-    role: "Vendedor · Kits festa",
-    text: "Em 10 minutos eu já tinha tudo cadastrado e o dashboard já mostrava meu lucro do mês. Muito simples e direto ao ponto.",
-    rating: 5,
-  },
-  {
-    name: "Fernanda L.",
-    role: "Empreendedora · Lembrancinhas",
-    text: "O alerta de estoque baixo me salvou várias vezes. Agora nunca mais fico sem produto na hora H.",
-    rating: 5,
-  },
-];
 
 const BENEFITS = [
   {
@@ -129,24 +107,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── SOCIAL PROOF / STATS ───────────────────── */}
-      <section className="pb-16 px-6">
-        <div className="max-w-3xl mx-auto">
-          <div className="grid grid-cols-3 gap-6 bg-white/3 border border-white/5 rounded-2xl p-8">
-            {[
-              { value: "500+", label: "Vendedores ativos" },
-              { value: "R$ 2M+", label: "Em vendas controladas" },
-              { value: "4.9/5", label: "Avaliação média" },
-            ].map((stat) => (
-              <div key={stat.label} className="text-center">
-                <p className="text-2xl md:text-3xl font-black text-white">{stat.value}</p>
-                <p className="text-slate-400 text-sm mt-1">{stat.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ─── BENEFÍCIOS ─────────────────────────────── */}
       <section id="beneficios" className="py-20 px-6">
         <div className="max-w-5xl mx-auto">
@@ -202,36 +162,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── DEPOIMENTOS ────────────────────────────── */}
-      <section className="py-20 px-6">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-14">
-            <h2 className="text-3xl md:text-4xl font-black mb-4">
-              Resultado de quem já usa
-            </h2>
-          </div>
-          <div className="grid md:grid-cols-3 gap-6">
-            {TESTIMONIALS.map((t) => (
-              <div
-                key={t.name}
-                className="bg-white/3 border border-white/8 rounded-2xl p-6"
-              >
-                <div className="flex gap-0.5 mb-4">
-                  {Array.from({ length: t.rating }).map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                  ))}
-                </div>
-                <p className="text-slate-300 text-sm leading-relaxed mb-4">&ldquo;{t.text}&rdquo;</p>
-                <div>
-                  <p className="text-white font-semibold text-sm">{t.name}</p>
-                  <p className="text-slate-500 text-xs">{t.role}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ─── CTA FINAL ──────────────────────────────── */}
       <section className="py-24 px-6">
         <div className="max-w-2xl mx-auto text-center">
@@ -273,8 +203,7 @@ export default function LandingPage() {
       <footer className="border-t border-white/5 py-10 px-6">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" title="Fale conosco no WhatsApp" className="flex items-center gap-2 font-bold text-slate-400 hover:text-white transition-colors">
-            <Image src="/logo.png" alt="" width={24} height={24} className="w-6 h-6" />
-            LitoSaas
+            <Image src="/litocode-logo.png" alt="LitoCode" width={192} height={40} className="h-10 w-auto" />
           </a>
           <p className="text-slate-600 text-sm">
             © {new Date().getFullYear()} LitoCode · Sistemas e apps sob medida

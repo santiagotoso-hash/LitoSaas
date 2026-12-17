@@ -110,14 +110,6 @@ export default function LoginPage() {
           </button>
         </form>
 
-        {/* Demo hint */}
-        <div className="mt-6 p-4 bg-muted/50 rounded-xl border border-border/50 text-center">
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            <strong className="text-primary uppercase tracking-wider text-[10px]">Conta de Demonstração:</strong><br/>
-            <span className="font-mono text-slate-900 dark:text-slate-200">demo@stockflow.com</span> / <span className="font-mono text-slate-900 dark:text-slate-200">demo123456</span>
-          </p>
-        </div>
-
         <p className="text-center text-sm text-slate-600 dark:text-slate-400 mt-6">
           Não tem conta?{" "}
           <Link href="/register" className="text-primary font-bold hover:underline underline-offset-4">
