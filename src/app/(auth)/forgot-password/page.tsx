@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { isEmailConfigured } from "@/lib/email";
 import { ForgotPasswordForm } from "./ForgotPasswordForm";
 import { ArrowLeft } from "lucide-react";
 
@@ -7,6 +8,8 @@ export const metadata = {
   title: "Recuperar senha · LitoSaas",
 };
 
+
+export const dynamic = "force-dynamic";
 
 export default function ForgotPasswordPage() {
   return (
@@ -23,11 +26,12 @@ export default function ForgotPasswordPage() {
           Recuperar senha
         </h1>
         <p className="text-center text-sm text-slate-600 dark:text-slate-400 mb-6">
-          Informe o email da conta e peça pelo WhatsApp. Conferimos que é você e
-          enviamos uma senha nova.
+          {isEmailConfigured()
+            ? "Informe o email da conta e enviaremos um link para criar uma nova senha."
+            : "Informe o email da conta e peça pelo WhatsApp. Conferimos que é você e enviamos uma senha nova."}
         </p>
 
-        <ForgotPasswordForm />
+        <ForgotPasswordForm emailEnabled={isEmailConfigured()} />
 
         <p className="mt-4 text-xs text-center text-slate-500">
           Atendemos em horário comercial. Por segurança, a senha só é enviada

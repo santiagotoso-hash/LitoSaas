@@ -64,7 +64,7 @@ NEXTAUTH_SECRET="gere-um-valor-aleatorio"
 NEXTAUTH_URL="http://localhost:3000"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 ```
-_Opcionais: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `STRIPE_*`/`MERCADOPAGO_WEBHOOK_SECRET` (planos) e `WHATSAPP_PROVIDER`/`EVOLUTION_*`/`CALLMEBOT_API_KEY` (alertas por WhatsApp). Nunca faça commit do `.env`._
+_Opcionais: `RESEND_API_KEY` + `EMAIL_FROM` (link de recuperação de senha por email; sem eles, o pedido é feito pelo WhatsApp), `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `STRIPE_*`/`MERCADOPAGO_WEBHOOK_SECRET` (planos) e `WHATSAPP_PROVIDER`/`EVOLUTION_*`/`CALLMEBOT_API_KEY` (alertas por WhatsApp). Nunca faça commit do `.env`._
 
 ### 4. Configurar e Semear o Banco de Dados
 A aplicação utiliza Prisma como ORM. Siga os comandos abaixo para criar as tabelas e povoar informações iniciais de demonstração.
