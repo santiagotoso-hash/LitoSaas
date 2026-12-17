@@ -280,7 +280,7 @@ Os dois cards compartilham essa lógica:
 
 | Condição | Mensagem |
 |---|---|
-| `hasIntegrationActive=true` | *"Aguardando primeira venda sincronizada da [Shopee/etc]"* (sem CTA acionável) |
+| `hasIntegrationActive=true` | *"Aguardando primeira venda sincronizada da [loja]"* (sem CTA acionável) |
 | `hasIntegrationActive=false` | *"Nenhuma venda nos últimos 30 dias."* + dois botões: `[Registrar venda manual]` (→ `/sales/new`) e `[Conectar loja]` (→ `/integrations`) |
 
 ### 6.4. Layout no `DashboardClient`

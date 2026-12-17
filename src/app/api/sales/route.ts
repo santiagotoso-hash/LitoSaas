@@ -13,7 +13,7 @@ const saleItemSchema = z.object({
 });
 
 const createSaleSchema = z.object({
-  channel: z.enum(["MANUAL", "SHOPEE", "ELO7", "MAGALU", "MERCADO_LIVRE", "AMAZON", "OTHER"]).optional(),
+  channel: z.enum(["MANUAL", "ELO7", "MAGALU", "MERCADO_LIVRE", "AMAZON", "OTHER"]).optional(),
   externalOrderId: z.string().optional(),
   customerName: z.string().optional(),
   customerEmail: z.string().email().optional(),

@@ -22,7 +22,7 @@ async function main() {
       data: {
         tenantId: adminTenant.id,
         email,
-        name: "Admin StockFlow",
+        name: "Admin LitoSaas",
         passwordHash,
         role: "SUPERADMIN",
       },

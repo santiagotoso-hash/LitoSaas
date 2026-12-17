@@ -23,7 +23,7 @@ export const PLAN_DETAILS: Record<PlanName, PlanLimits> = {
     maxUsers: 3,
     maxSalesPerMonth: 500,
     maxIntegrations: 1,
-    features: ["Gestão de produtos", "Relatórios mensais", "1 Integração Shopee"],
+    features: ["Gestão de produtos", "Relatórios mensais"],
     priceMonthly: 49.9,
   },
   PRO: {

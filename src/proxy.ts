@@ -2,32 +2,21 @@ import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 
 /**
- * Middleware global do StockFlow.
+ * Middleware global do LitoSaas.
  *
  * Responsabilidades:
- *  1. Bloquear /api/mock/* em produção (defesa em camadas — as rotas
- *     também checam process.env.NODE_ENV inline, mas confiar só naquilo
- *     é frágil).
- *  2. Bloquear /admin e /api/admin para qualquer um que não seja
+ *  1. Bloquear /admin e /api/admin para qualquer um que não seja
  *     SUPERADMIN. OWNER é dono do TENANT, não do SaaS — não pode entrar
  *     no painel global.
- *  3. Garantir que toda rota autenticada tem `tenantId` no token (sem
+ *  2. Garantir que toda rota autenticada tem `tenantId` no token (sem
  *     isso, queries do tenant vão quebrar de forma confusa).
- *  4. Injetar headers `x-tenant-id`, `x-user-id`, `x-user-role` para
+ *  3. Injetar headers `x-tenant-id`, `x-user-id`, `x-user-role` para
  *     uso opcional em loggers/metrics.
  */
 export default withAuth(
   function middleware(req) {
     const token = req.nextauth.token;
     const { pathname } = req.nextUrl;
-
-    // Bloqueia /api/mock/* em produção (camada 1 de defesa)
-    if (pathname.startsWith("/api/mock") && process.env.NODE_ENV === "production") {
-      return NextResponse.json(
-        { success: false, error: "Disponível apenas em desenvolvimento" },
-        { status: 404 }
-      );
-    }
 
     // Injeta headers de contexto para downstream (logger/metrics)
     const requestHeaders = new Headers(req.headers);
@@ -52,19 +41,13 @@ export default withAuth(
           "/forgot-password",
           "/reset-password",
           "/api/auth",     // NextAuth handlers (signin/signout/csrf/...)
-          "/api/webhooks", // Webhooks externos (Stripe, Shopee, MP)
+          "/api/webhooks", // Webhooks externos (Stripe, MP)
           "/pricing",
         ];
         const isPublic =
           pathname === "/" ||
           publicPrefixes.some((p) => pathname.startsWith(p));
         if (isPublic) return true;
-
-        // ─── Cron público (autenticado por Bearer dentro da rota) ─
-        // O middleware NÃO valida o secret aqui porque confiar em
-        // header customizado dentro de withAuth complica testes; cada
-        // rota /api/cron/* exige `Authorization: Bearer ${CRON_SECRET}`.
-        if (pathname.startsWith("/api/cron")) return true;
 
         // ─── Daqui pra baixo exige token ──────────────────────────
         if (!token) return false;

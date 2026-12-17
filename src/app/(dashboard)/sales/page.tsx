@@ -7,7 +7,7 @@ import { Search, Eye } from "lucide-react";
 import Link from "next/link";
 
 const CHANNEL_LABELS: Record<string, string> = {
-  MANUAL: "Manual", SHOPEE: "Shopee", ELO7: "Elo7",
+  MANUAL: "Manual", ELO7: "Elo7",
   MAGALU: "Magalu", MERCADO_LIVRE: "Mercado Livre", AMAZON: "Amazon", OTHER: "Outro",
 };
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {

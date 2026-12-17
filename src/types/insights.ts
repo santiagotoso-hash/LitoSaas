@@ -22,7 +22,6 @@ export interface ProfitRanking {
   bottom: ProfitRankingItem[];     // até 5, ordenado por totalProfit ASC
   periodDays: 30;
   hasData: boolean;                // false → empty state
-  hasIntegrationActive: boolean;   // pra empty state inteligente
 }
 
 export type StaleReason = "NEVER_SOLD" | "NO_SALES_60D" | "HIGH_COVERAGE";
@@ -42,6 +41,5 @@ export interface StaleProductsReport {
   items: StaleProduct[];               // máx 8, ordenados por criticidade
   totalCount: number;                  // total real (pode ser > items.length)
   totalStockValue: number;             // soma de stockValue de TODOS os parados
-  hasIntegrationActive: boolean;       // pra empty state inteligente
   hasData: boolean;
 }

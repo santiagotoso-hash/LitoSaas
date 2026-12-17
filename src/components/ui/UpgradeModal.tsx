@@ -3,7 +3,7 @@
 import { X, Zap, TrendingUp, Package, Bell, BarChart2, Infinity, ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { generateWhatsAppLink } from "@/lib/whatsapp/client";
+import { generatePurchaseLink } from "@/lib/contact";
 import { useSession } from "next-auth/react";
 
 interface UpgradeModalProps {
@@ -20,7 +20,6 @@ const PRO_BENEFITS = [
   { icon: Infinity,   text: "Vendas ilimitadas por mês" },
   { icon: BarChart2,  text: "Relatórios avançados de lucro" },
   { icon: Bell,       text: "Alertas inteligentes de estoque" },
-  { icon: TrendingUp, text: "Integração automática com Shopee" },
 ];
 
 export function UpgradeModal({
@@ -36,13 +35,13 @@ export function UpgradeModal({
 
   if (!isOpen) return null;
 
-  const handleWhatsAppRedirect = () => {
+  const handleContact = () => {
     setIsLoading(true);
-    toast.success("Redirecionando para o WhatsApp...", { icon: "💬" });
+    toast.success("Abrindo seu email...", { icon: "📧" });
     const userEmail = session?.user?.email;
 
     setTimeout(() => {
-      window.open(generateWhatsAppLink("Pro ou Premium", userEmail), "_blank");
+      window.location.href = generatePurchaseLink("Pro ou Premium", userEmail);
       setIsLoading(false);
       onClose();
     }, 800);
@@ -109,7 +108,7 @@ export function UpgradeModal({
         {/* Ações */}
         <div className="flex flex-col gap-2">
           <button
-            onClick={handleWhatsAppRedirect}
+            onClick={handleContact}
             disabled={isLoading}
             className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-75 text-white font-bold text-sm transition-colors"
           >
@@ -118,7 +117,7 @@ export function UpgradeModal({
             ) : (
                <>
                  <Zap className="w-4 h-4" />
-                 Falar com a equipe pelo WhatsApp
+                 Falar com a equipe por email
                  <ArrowUpRight className="w-4 h-4 opacity-70 ml-1" />
                </>
             )}

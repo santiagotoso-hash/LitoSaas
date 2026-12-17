@@ -1,30 +1,28 @@
-# StockFlow — Controle de Estoque e Vendas SaaS
+# LitoSaas — Controle de Estoque e Vendas
 
-![Dashboard do StockFlow](docs/screenshots/dashboard.png)
+![Dashboard do LitoSaas](docs/screenshots/dashboard.png)
 
-Um sistema SaaS moderno para pequenos vendedores e empreendedores focado no controle de estoque e vendas, com integração automática para a Shopee.
+Um sistema SaaS moderno para pequenos vendedores e empreendedores focado no controle de estoque e vendas.
 
 ## 🎯 O problema
 
-Quem vende em loja física e na Shopee ao mesmo tempo costuma controlar estoque em planilha e descobrir tarde que um produto acabou ou que vendeu sem ter. O StockFlow centraliza produtos, entradas e vendas, baixa o estoque automaticamente quando chega um pedido da Shopee e avisa quando algo está acabando.
+Quem vende produtos físicos costuma controlar estoque em planilha e descobrir tarde que um produto acabou ou que vendeu sem ter. O LitoSaas centraliza produtos, entradas e vendas, baixa o estoque automaticamente a cada venda e avisa quando algo está acabando.
 
-> Projeto pessoal de portfólio. A integração com a Shopee pode ser testada no **Modo de Simulação**, sem credenciais reais.
+> Projeto pessoal de portfólio.
 
 ## 📸 Telas
 
 | Produtos | Vendas | Relatórios |
 |---|---|---|
 | ![Produtos](docs/screenshots/products.png) | ![Vendas](docs/screenshots/sales.png) | ![Relatórios](docs/screenshots/reports.png) |
-| **Integrações** | **Notificações** | |
-| ![Integrações](docs/screenshots/integrations.png) | ![Notificações](docs/screenshots/notifications.png) | |
+| **Notificações** | | |
+| ![Notificações](docs/screenshots/notifications.png) | | |
 
 ## ✨ Funcionalidades Principais
 
 - **Multi-tenant isolado**: Cada loja ou usuário tem seus próprios dados compartimentados via `tenantId`.
 - **Controle Rigoroso de Estoque**: Registros de entradas (com cálculo de Custo Médio Ponderado) e saídas (baixas manuais ou por vendas automáticas).
-- **Integração com a Shopee**: Serviço de sincronização e webhook para abater o estoque automaticamente conforme novos pedidos ou mudanças de status na Shopee.
-- **Modo de Simulação**: Endpoint e painel que permitem testar as funções do sistema (geração de venda e simulação de webhook) sem precisar de credenciais reais da Shopee.
-- **Notificações em Tempo Real**: Alertas sobre vendas recém processadas, estoque baixo, ruptura de estoque (produtos zerados) e erros de integração.
+- **Notificações em Tempo Real**: Alertas sobre vendas recém processadas, estoque baixo e ruptura de estoque (produtos zerados).
 - **Relatórios**: Filtros de vendas e relatórios de métricas do estoque (produtos mais vendidos, margem de lucro), com exportação para CSV e Excel.
 - **Autenticação Segura**: Login por credenciais clássicas. Arquitetura pronta para incluir o Google OAuth no NextAuth.
 
@@ -45,8 +43,8 @@ Quem vende em loja física e na Shopee ao mesmo tempo costuma controlar estoque 
 
 ### 1. Clonar o repositório
 ```bash
-git clone https://github.com/Estevamjd/stockflow.git
-cd stockflow
+git clone https://github.com/santiagotoso-hash/LitoSaas.git
+cd LitoSaas
 ```
 
 ### 2. Instalar dependências
@@ -66,7 +64,7 @@ NEXTAUTH_SECRET="gere-um-valor-aleatorio"
 NEXTAUTH_URL="http://localhost:3000"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 ```
-_Opcionais: `SHOPEE_*` (integração real), `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `STRIPE_*`/`MERCADOPAGO_WEBHOOK_SECRET` (planos), `WHATSAPP_PROVIDER`/`EVOLUTION_*`/`CALLMEBOT_API_KEY` (alertas por WhatsApp) e `CRON_SECRET`. Nunca faça commit do `.env`._
+_Opcionais: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `STRIPE_*`/`MERCADOPAGO_WEBHOOK_SECRET` (planos) e `WHATSAPP_PROVIDER`/`EVOLUTION_*`/`CALLMEBOT_API_KEY` (alertas por WhatsApp). Nunca faça commit do `.env`._
 
 ### 4. Configurar e Semear o Banco de Dados
 A aplicação utiliza Prisma como ORM. Siga os comandos abaixo para criar as tabelas e povoar informações iniciais de demonstração.
@@ -84,14 +82,6 @@ npm run dev
 ```
 Acesse [http://localhost:3000](http://localhost:3000) no seu navegador. O acesso inicial pedirá login.
 
-## 🔗 Integração com a Shopee
-
-O StockFlow possui suporte para webhook da Shopee:
-- Vá em **Integrações** no dashboard do StockFlow.
-- Em desenvolvimento, deixe o **Modo Mock** ativado para usar os botões "Gerar Venda Simulada" e "Simular Webhook".
-- Em produção, configure a URL gerada (por exemplo `https://seusite.com/api/webhooks/shopee`) dentro do seu console de vendedor da plataforma Shopee/Partner com as devidas chaves colocadas no arquivo `.env`.
-
-***
 ## 🧪 Qualidade
 
 ```bash

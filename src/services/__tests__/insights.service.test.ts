@@ -12,9 +12,6 @@ vi.mock("@/lib/db", () => ({
     stockExit: {
       groupBy: vi.fn(),
     },
-    integrationConfig: {
-      count: vi.fn(),
-    },
   },
 }));
 
@@ -26,14 +23,12 @@ const mockedPrisma = prisma as unknown as {
   saleItem: { groupBy: ReturnType<typeof vi.fn> };
   product: { findMany: ReturnType<typeof vi.fn> };
   stockExit: { groupBy: ReturnType<typeof vi.fn> };
-  integrationConfig: { count: ReturnType<typeof vi.fn> };
 };
 
 beforeEach(() => {
   mockedPrisma.saleItem.groupBy.mockReset();
   mockedPrisma.product.findMany.mockReset();
   mockedPrisma.stockExit.groupBy.mockReset();
-  mockedPrisma.integrationConfig.count.mockReset();
 });
 
 // Helper: cria item agregado do groupBy de SaleItem.
@@ -67,7 +62,6 @@ describe("InsightsService.getProfitRanking", () => {
       productMeta("p5", "Produto 5", "SKU5"),
       productMeta("p6", "Produto 6", "SKU6"),
     ]);
-    mockedPrisma.integrationConfig.count.mockResolvedValue(0);
 
     const result = await InsightsService.getProfitRanking("tenant-1");
 
@@ -83,7 +77,6 @@ describe("InsightsService.getProfitRanking", () => {
 
   it("filtra vendas CANCELLED/REFUNDED via where da query", async () => {
     mockedPrisma.saleItem.groupBy.mockResolvedValue([]);
-    mockedPrisma.integrationConfig.count.mockResolvedValue(0);
 
     await InsightsService.getProfitRanking("tenant-1");
 
@@ -95,7 +88,6 @@ describe("InsightsService.getProfitRanking", () => {
 
   it("retorna hasData=false com 0 vendas", async () => {
     mockedPrisma.saleItem.groupBy.mockResolvedValue([]);
-    mockedPrisma.integrationConfig.count.mockResolvedValue(0);
 
     const result = await InsightsService.getProfitRanking("tenant-1");
 
@@ -115,7 +107,6 @@ describe("InsightsService.getProfitRanking", () => {
       productMeta("b", "B", "SKU-B"),
       productMeta("c", "C", "SKU-C"),
     ]);
-    mockedPrisma.integrationConfig.count.mockResolvedValue(0);
 
     const result = await InsightsService.getProfitRanking("tenant-1");
 
@@ -123,15 +114,6 @@ describe("InsightsService.getProfitRanking", () => {
     expect(result.bottom).toHaveLength(3);
     expect(result.top[0].productId).toBe("b");
     expect(result.bottom[0].productId).toBe("c");
-  });
-
-  it("retorna hasIntegrationActive=true quando há integração não-mock ativa", async () => {
-    mockedPrisma.saleItem.groupBy.mockResolvedValue([]);
-    mockedPrisma.integrationConfig.count.mockResolvedValue(1);
-
-    const result = await InsightsService.getProfitRanking("tenant-1");
-
-    expect(result.hasIntegrationActive).toBe(true);
   });
 });
 
@@ -162,7 +144,6 @@ describe("InsightsService.getStaleProducts", () => {
     mockedPrisma.stockExit.groupBy
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([]);
-    mockedPrisma.integrationConfig.count.mockResolvedValue(0);
 
     const result = await InsightsService.getStaleProducts("tenant-1");
 
@@ -181,7 +162,6 @@ describe("InsightsService.getStaleProducts", () => {
     mockedPrisma.stockExit.groupBy
       .mockResolvedValueOnce([{ productId: "p1", _max: { exitDate: seventyDaysAgo } }])
       .mockResolvedValueOnce([]);
-    mockedPrisma.integrationConfig.count.mockResolvedValue(0);
 
     const result = await InsightsService.getStaleProducts("tenant-1");
 
@@ -197,7 +177,6 @@ describe("InsightsService.getStaleProducts", () => {
     mockedPrisma.stockExit.groupBy
       .mockResolvedValueOnce([{ productId: "p1", _max: { exitDate: tenDaysAgo } }])
       .mockResolvedValueOnce([{ productId: "p1", _sum: { quantity: 3 } }]);
-    mockedPrisma.integrationConfig.count.mockResolvedValue(0);
 
     const result = await InsightsService.getStaleProducts("tenant-1");
 
@@ -207,7 +186,6 @@ describe("InsightsService.getStaleProducts", () => {
 
   it("ignora produtos com createdAt < 30 dias", async () => {
     mockedPrisma.product.findMany.mockResolvedValue([]);
-    mockedPrisma.integrationConfig.count.mockResolvedValue(0);
 
     const result = await InsightsService.getStaleProducts("tenant-1");
 
@@ -235,7 +213,6 @@ describe("InsightsService.getStaleProducts", () => {
       .mockResolvedValueOnce([
         { productId: "slow", _sum: { quantity: 2 } },
       ]);
-    mockedPrisma.integrationConfig.count.mockResolvedValue(0);
 
     const result = await InsightsService.getStaleProducts("tenant-1");
 
@@ -245,14 +222,5 @@ describe("InsightsService.getStaleProducts", () => {
       "NO_SALES_60D",
       "HIGH_COVERAGE",
     ]);
-  });
-
-  it("retorna hasIntegrationActive=true quando há integração ativa", async () => {
-    mockedPrisma.product.findMany.mockResolvedValue([]);
-    mockedPrisma.integrationConfig.count.mockResolvedValue(1);
-
-    const result = await InsightsService.getStaleProducts("tenant-1");
-
-    expect(result.hasIntegrationActive).toBe(true);
   });
 });

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Zap, ArrowRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import toast from "react-hot-toast";
-import { generateWhatsAppLink } from "@/lib/whatsapp/client";
+import { generatePurchaseLink } from "@/lib/contact";
 
 interface PricingCTAButtonProps {
   planKey: string;
@@ -29,20 +29,20 @@ export function PricingCTAButton({ planKey, planName, isPro, ctaText, userEmail 
     );
   }
 
-  const handleWhatsAppRedirect = () => {
+  const handleContact = () => {
     setIsLoading(true);
-    toast.success("Redirecionando para o WhatsApp...", { icon: "💬" });
+    toast.success("Abrindo seu email...", { icon: "📧" });
     
     // Pequeno delay para exibir o loading e o toast
     setTimeout(() => {
-      window.open(generateWhatsAppLink(planName, userEmail), "_blank");
+      window.location.href = generatePurchaseLink(planName, userEmail);
       setIsLoading(false);
     }, 800);
   };
 
   return (
     <button
-      onClick={handleWhatsAppRedirect}
+      onClick={handleContact}
       disabled={isLoading}
       className={`flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm transition-all disabled:opacity-70 ${
         isPro

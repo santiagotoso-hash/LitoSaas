@@ -10,7 +10,7 @@
  *
  * Redação: qualquer campo cujo nome esteja em REDACT_KEYS é substituído
  * por "[REDACTED]" recursivamente antes da serialização. Isso protege
- * payloads de webhooks de Stripe/MercadoPago/Shopee que contém dados
+ * payloads de webhooks de Stripe/MercadoPago que contém dados
  * sensíveis, e também cookies/tokens em logs de erro.
  *
  * Não usar `pino` real ainda para evitar deps pesadas em build edge.

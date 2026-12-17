@@ -83,17 +83,4 @@ export class NotificationService {
       metadata: { saleId: saleData.id, channel: saleData.channel },
     });
   }
-
-  static async createIntegrationErrorNotification(
-    tenantId: string,
-    error: string
-  ) {
-    return this.createNotification({
-      tenantId,
-      type: "INTEGRATION_ERROR",
-      title: "Erro na integração Shopee",
-      message: error,
-      link: "/integrations",
-    });
-  }
 }

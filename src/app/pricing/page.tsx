@@ -3,7 +3,7 @@ import { Zap, Check, X } from "lucide-react";
 import { PLANS, type PlanKey } from "@/lib/plans";
 
 export const metadata = {
-  title: "Planos — StockFlow",
+  title: "Planos — LitoSaas",
   description: "Escolha o plano ideal para o seu negócio. Comece grátis hoje.",
 };
 
@@ -16,7 +16,6 @@ const FEATURE_LIST = [
   { key: "excelExport",           label: "Exportação Excel" },
   { key: "advancedReports",       label: "Relatórios avançados" },
   { key: "smartAlerts",           label: "Alertas inteligentes" },
-  { key: "shopeeAutoIntegration", label: "Integração Shopee automática" },
   { key: "multiStore",            label: "Multi-loja" },
   { key: "prioritySupport",       label: "Suporte prioritário" },
   { key: "apiAccess",             label: "API (em breve)" },
@@ -55,7 +54,7 @@ export default async function PricingPage() {
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 font-bold text-lg">
             <Zap className="w-5 h-5 text-blue-400" />
-            StockFlow
+            LitoSaas
           </Link>
           <div className="flex items-center gap-3">
             <Link href="/login" className="text-sm text-slate-300 hover:text-white transition-colors">
@@ -150,7 +149,6 @@ export default async function PricingPage() {
                     { key: "excelExport", label: "Exportação Excel" },
                     { key: "advancedReports", label: "Relatórios avançados" },
                     { key: "smartAlerts", label: "Alertas inteligentes" },
-                    { key: "shopeeAutoIntegration", label: "Integração Shopee" },
                     { key: "multiStore", label: "Multi-loja" },
                     { key: "prioritySupport", label: "Suporte prioritário" },
                   ].map(({ key: fKey, label }) => {
@@ -260,10 +258,10 @@ export default async function PricingPage() {
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2 font-bold text-slate-400">
             <Zap className="w-4 h-4 text-blue-400" />
-            StockFlow
+            LitoSaas
           </Link>
           <p className="text-slate-600 text-sm">
-            © {new Date().getFullYear()} StockFlow · Controle de estoque para vendedores
+            © {new Date().getFullYear()} LitoSaas · Controle de estoque para vendedores
           </p>
           <div className="flex gap-4 text-sm text-slate-500">
             <Link href="/login" className="hover:text-white transition-colors">Entrar</Link>

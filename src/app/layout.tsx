@@ -7,11 +7,11 @@ const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: {
-    default: "StockFlow — Controle de Estoque e Vendas",
-    template: "%s | StockFlow",
+    default: "LitoSaas — Controle de Estoque e Vendas",
+    template: "%s | LitoSaas",
   },
   description:
-    "Sistema SaaS de controle de estoque e vendas para pequenos vendedores. Integração Shopee, relatórios e muito mais.",
+    "Sistema SaaS de controle de estoque e vendas para pequenos vendedores. Estoque, vendas, lucro e relatórios em um só lugar.",
 };
 
 export default function RootLayout({

@@ -13,7 +13,6 @@ import {
   ShoppingCart,
   BarChart3,
   Bell,
-  Plug,
   Settings,
   ChevronLeft,
   ChevronRight,
@@ -31,7 +30,6 @@ const NAV_ITEMS = [
   { href: "/sales", label: "Vendas", icon: ShoppingCart },
   { href: "/reports", label: "Relatórios", icon: BarChart3 },
   { href: "/notifications", label: "Notificações", icon: Bell },
-  { href: "/integrations", label: "Integrações", icon: Plug },
   { href: "/settings", label: "Configurações", icon: Settings },
 ];
 
@@ -75,7 +73,7 @@ export function Sidebar() {
           <Zap className="w-7 h-7 shrink-0" />
           {!collapsed && (
             <span className="text-xl font-bold tracking-tight animate-fade-in">
-              StockFlow
+              LitoSaas
             </span>
           )}
         </div>

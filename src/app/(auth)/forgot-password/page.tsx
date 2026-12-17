@@ -1,14 +1,14 @@
 import Link from "next/link";
+import { CONTACT_EMAIL as SUPPORT_EMAIL } from "@/lib/contact";
 import { Zap, Mail, ArrowLeft } from "lucide-react";
 
 export const metadata = {
-  title: "Recuperar senha · StockFlow",
+  title: "Recuperar senha · LitoSaas",
 };
 
-const SUPPORT_EMAIL = "suporte@stockflow.com";
 
 export default function ForgotPasswordPage() {
-  const subject = encodeURIComponent("Recuperação de senha — StockFlow");
+  const subject = encodeURIComponent("Recuperação de senha — LitoSaas");
   const body = encodeURIComponent(
     "Olá, preciso recuperar minha senha.\n\n" +
       "Email cadastrado: \n" +
@@ -25,7 +25,7 @@ export default function ForgotPasswordPage() {
             <Zap className="w-6 h-6 text-white" />
           </div>
           <span className="text-2xl font-bold text-slate-900 dark:text-white">
-            StockFlow
+            LitoSaas
           </span>
         </div>
 

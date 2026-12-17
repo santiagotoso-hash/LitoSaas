@@ -38,11 +38,3 @@ export async function assertResourceBelongsToTenant(
     throw new Error("RESOURCE_NOT_FOUND");
   }
 }
-
-export async function getTenantByShopId(shopId: string): Promise<string | null> {
-  const tenant = await prisma.tenant.findFirst({
-    where: { shopeeShopId: shopId },
-    select: { id: true },
-  });
-  return tenant?.id ?? null;
-}

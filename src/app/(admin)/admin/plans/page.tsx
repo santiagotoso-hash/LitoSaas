@@ -17,7 +17,7 @@ const PLANS_INFO = [
   {
     name: "PRO",
     price: "R$ 99/mês",
-    features: ["Produtos ilimitados", "5 usuários", "Integração Shopee", "Dashboard avançado"],
+    features: ["Produtos ilimitados", "5 usuários", "Dashboard avançado"],
     limits: "∞ / 5 / 1"
   },
   {

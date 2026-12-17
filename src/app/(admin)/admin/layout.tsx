@@ -6,7 +6,7 @@ import AdminSidebar from "./components/AdminSidebar";
 import type { SessionUser } from "@/types";
 
 export const metadata: Metadata = {
-  title: "Admin | StockFlow SaaS",
+  title: "Admin | LitoSaas",
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

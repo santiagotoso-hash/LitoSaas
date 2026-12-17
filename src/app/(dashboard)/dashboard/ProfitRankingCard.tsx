@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { TrendingUp, TrendingDown, ShoppingCart, ArrowRight } from "lucide-react";
+import { TrendingUp, TrendingDown, ShoppingCart } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import type { ProfitRanking, ProfitRankingItem } from "@/types/insights";
 
@@ -16,7 +16,7 @@ export function ProfitRankingCard({ data }: Props) {
   const [tab, setTab] = useState<Tab>("top");
 
   if (!data.hasData) {
-    return <EmptyState hasIntegrationActive={data.hasIntegrationActive} />;
+    return <EmptyState />;
   }
 
   const items = tab === "top" ? data.top : data.bottom;
@@ -116,7 +116,7 @@ function RankRow({
   );
 }
 
-function EmptyState({ hasIntegrationActive }: { hasIntegrationActive: boolean }) {
+function EmptyState() {
   return (
     <div className="bg-card border border-border rounded-xl p-8 flex flex-col items-center justify-center text-center gap-3 min-h-[240px]">
       <div className="p-3 rounded-full bg-muted">
@@ -125,29 +125,16 @@ function EmptyState({ hasIntegrationActive }: { hasIntegrationActive: boolean })
       <div>
         <h3 className="text-sm font-bold text-foreground">Nenhuma venda no período</h3>
         <p className="text-xs text-muted-foreground mt-1">
-          {hasIntegrationActive
-            ? "Aguardando primeira venda sincronizada da loja conectada."
-            : "Comece registrando uma venda manual ou conecte sua loja."}
+          Comece registrando uma venda.
         </p>
       </div>
-      {!hasIntegrationActive && (
-        <div className="flex gap-2 mt-1">
-          <Link
-            href="/sales/new"
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
-          >
-            <ShoppingCart className="w-3 h-3" />
-            Registrar venda
-          </Link>
-          <Link
-            href="/integrations"
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-border text-xs font-bold hover:bg-muted"
-          >
-            Conectar loja
-            <ArrowRight className="w-3 h-3" />
-          </Link>
-        </div>
-      )}
+      <Link
+        href="/sales/new"
+        className="inline-flex items-center gap-1 px-3 py-1.5 mt-1 rounded-md bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
+      >
+        <ShoppingCart className="w-3 h-3" />
+        Registrar venda
+      </Link>
     </div>
   );
 }

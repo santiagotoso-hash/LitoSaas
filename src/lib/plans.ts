@@ -15,7 +15,6 @@ export interface PlanFeatures {
   excelExport: boolean;
   advancedReports: boolean;
   smartAlerts: boolean;
-  shopeeAutoIntegration: boolean;
   multiStore: boolean;
   prioritySupport: boolean;
   apiAccess: boolean;
@@ -47,7 +46,6 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
       excelExport: false,
       advancedReports: false,
       smartAlerts: false,
-      shopeeAutoIntegration: false,
       multiStore: false,
       prioritySupport: false,
       apiAccess: false,
@@ -68,7 +66,6 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
       excelExport: true,
       advancedReports: false,
       smartAlerts: false,
-      shopeeAutoIntegration: false,
       multiStore: false,
       prioritySupport: false,
       apiAccess: false,
@@ -79,7 +76,7 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
     name: "Pro",
     price: 5990,
     priceLabel: "R$ 59,90/mês",
-    description: "Para vendedores sérios da Shopee",
+    description: "Para vendedores sérios",
     highlighted: true,
     cta: "Assinar Pro",
     maxProducts: null,
@@ -89,7 +86,6 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
       excelExport: true,
       advancedReports: true,
       smartAlerts: true,
-      shopeeAutoIntegration: true,
       multiStore: false,
       prioritySupport: false,
       apiAccess: false,
@@ -110,7 +106,6 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
       excelExport: true,
       advancedReports: true,
       smartAlerts: true,
-      shopeeAutoIntegration: true,
       multiStore: true,
       prioritySupport: true,
       apiAccess: true,

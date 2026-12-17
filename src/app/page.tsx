@@ -12,21 +12,21 @@ import {
 } from "lucide-react";
 
 export const metadata = {
-  title: "StockFlow — Controle de Estoque para Vendedores da Shopee",
+  title: "LitoSaas — Controle de Estoque e Vendas",
   description:
-    "Controle seu estoque, vendas e lucro em um só lugar. Feito para quem vende na Shopee e trabalha com produtos personalizados.",
+    "Controle seu estoque, vendas e lucro em um só lugar. Feito para quem trabalha com produtos personalizados.",
 };
 
 const TESTIMONIALS = [
   {
     name: "Camila R.",
-    role: "Vendedora Shopee · Tubetes personalizados",
-    text: "Antes eu perdia venda porque não sabia o que tinha em estoque. Com o StockFlow, isso acabou. Sei exatamente o que tenho e quanto lucrei no mês.",
+    role: "Vendedora · Tubetes personalizados",
+    text: "Antes eu perdia venda porque não sabia o que tinha em estoque. Com o LitoSaas, isso acabou. Sei exatamente o que tenho e quanto lucrei no mês.",
     rating: 5,
   },
   {
     name: "Diego P.",
-    role: "Vendedor Shopee · Kits festa",
+    role: "Vendedor · Kits festa",
     text: "Em 10 minutos eu já tinha tudo cadastrado e o dashboard já mostrava meu lucro do mês. Muito simples e direto ao ponto.",
     rating: 5,
   },
@@ -70,7 +70,7 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-lg">
             <Zap className="w-5 h-5 text-blue-400" />
-            StockFlow
+            LitoSaas
           </div>
           <div className="hidden md:flex items-center gap-6 text-sm text-slate-400">
             <a href="#beneficios" className="hover:text-white transition-colors">Benefícios</a>
@@ -96,7 +96,7 @@ export default function LandingPage() {
         <div className="max-w-4xl mx-auto text-center">
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-blue-400 bg-blue-400/10 border border-blue-400/20 rounded-full px-4 py-2 mb-6">
             <ShoppingBag className="w-3.5 h-3.5" />
-            Feito para quem vende na Shopee e trabalha com personalizados
+            Feito para quem trabalha com personalizados
           </div>
           <h1 className="text-4xl md:text-6xl font-black leading-tight mb-6 tracking-tight">
             Controle seu estoque e saiba{" "}
@@ -151,10 +151,10 @@ export default function LandingPage() {
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-14">
             <h2 className="text-3xl md:text-4xl font-black mb-4">
-              Por que usar o StockFlow?
+              Por que usar o LitoSaas?
             </h2>
             <p className="text-slate-400 text-lg max-w-xl mx-auto">
-              Pensado para a realidade de quem vende na Shopee e lida com produtos personalizados todo dia.
+              Pensado para a realidade de quem lida com produtos personalizados todo dia.
             </p>
           </div>
           <div className="grid md:grid-cols-3 gap-6">
@@ -273,10 +273,10 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 font-bold text-slate-400">
             <Zap className="w-4 h-4 text-blue-400" />
-            StockFlow
+            LitoSaas
           </div>
           <p className="text-slate-600 text-sm">
-            © {new Date().getFullYear()} StockFlow · Controle de estoque para vendedores
+            © {new Date().getFullYear()} LitoSaas · Controle de estoque para vendedores
           </p>
           <div className="flex gap-4 text-sm text-slate-500">
             <Link href="/login" className="hover:text-white transition-colors">Entrar</Link>

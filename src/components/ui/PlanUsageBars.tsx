@@ -8,7 +8,6 @@ interface UsageData {
   products: { used: number; limit: number };
   users: { used: number; limit: number };
   sales: { used: number; limit: number };
-  integrations: { used: number; limit: number };
   plan: string;
 }
 
@@ -69,7 +68,6 @@ export function PlanUsageBars() {
       {renderBar("Produtos Cadastrados", usage.products)}
       {renderBar("Vendas (Mês Atual)", usage.sales)}
       {renderBar("Usuários Extras", usage.users)}
-      {renderBar("Integrações Ativas", usage.integrations)}
     </div>
   );
 }

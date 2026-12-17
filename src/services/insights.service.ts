@@ -33,18 +33,12 @@ export class InsightsService {
       _sum: { profit: true, totalPrice: true, quantity: true },
     });
 
-    const hasIntegrationActive =
-      (await prisma.integrationConfig.count({
-        where: { tenantId, isActive: true, isMockMode: false },
-      })) > 0;
-
     if (grouped.length === 0) {
       return {
         top: [],
         bottom: [],
         periodDays: INSIGHTS_THRESHOLDS.RANKING_PERIOD_DAYS,
         hasData: false,
-        hasIntegrationActive,
       };
     }
 
@@ -101,7 +95,6 @@ export class InsightsService {
       bottom,
       periodDays: INSIGHTS_THRESHOLDS.RANKING_PERIOD_DAYS,
       hasData: top.length > 0,
-      hasIntegrationActive,
     };
   }
 
@@ -128,17 +121,11 @@ export class InsightsService {
       },
     });
 
-    const hasIntegrationActive =
-      (await prisma.integrationConfig.count({
-        where: { tenantId, isActive: true, isMockMode: false },
-      })) > 0;
-
     if (products.length === 0) {
       return {
         items: [],
         totalCount: 0,
         totalStockValue: 0,
-        hasIntegrationActive,
         hasData: false,
       };
     }
@@ -252,7 +239,6 @@ export class InsightsService {
       items,
       totalCount: stale.length,
       totalStockValue,
-      hasIntegrationActive,
       hasData: stale.length > 0,
     };
   }

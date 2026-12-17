@@ -3,7 +3,6 @@
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 
 const CHANNEL_COLORS: Record<string, string> = {
-  SHOPEE: "#ee4d2d",
   MANUAL: "#6366f1",
   ELO7: "#f59e0b",
   MAGALU: "#0ea5e9",

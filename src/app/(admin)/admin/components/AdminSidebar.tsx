@@ -28,7 +28,7 @@ export default function AdminSidebar() {
              <Square3Stack3DIcon className="w-5 h-5 text-white" />
           </div>
           <span className="font-bold text-lg tracking-tight bg-gradient-to-br from-white to-slate-400 bg-clip-text text-transparent">
-            StockFlow <span className="text-indigo-400 font-light">Admin</span>
+            LitoSaas <span className="text-indigo-400 font-light">Admin</span>
           </span>
         </div>
       </div>

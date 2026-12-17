@@ -32,7 +32,7 @@ const REASON_META: Record<
 
 export function StaleProductsCard({ data }: Props) {
   if (!data.hasData) {
-    return <EmptyState hasIntegrationActive={data.hasIntegrationActive} />;
+    return <EmptyState />;
   }
 
   return (
@@ -107,7 +107,7 @@ function StaleRow({ item }: { item: StaleProduct }) {
   );
 }
 
-function EmptyState({ hasIntegrationActive }: { hasIntegrationActive: boolean }) {
+function EmptyState() {
   return (
     <div className="bg-card border border-border rounded-xl p-8 flex flex-col items-center justify-center text-center gap-3 min-h-[240px]">
       <div className="p-3 rounded-full bg-emerald-100 dark:bg-emerald-900/30">
@@ -118,13 +118,10 @@ function EmptyState({ hasIntegrationActive }: { hasIntegrationActive: boolean })
           Nenhum produto parado
         </h3>
         <p className="text-xs text-muted-foreground mt-1">
-          {hasIntegrationActive
-            ? "Seu estoque está girando bem 🎯"
-            : "Cadastre produtos e registre vendas para ver os insights aqui."}
+          Cadastre produtos e registre vendas para ver os insights aqui.
         </p>
       </div>
-      {!hasIntegrationActive && (
-        <div className="flex gap-2 mt-1">
+      <div className="flex gap-2 mt-1">
           <Link
             href="/sales/new"
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
@@ -140,7 +137,6 @@ function EmptyState({ hasIntegrationActive }: { hasIntegrationActive: boolean })
             <ArrowRight className="w-3 h-3" />
           </Link>
         </div>
-      )}
     </div>
   );
 }

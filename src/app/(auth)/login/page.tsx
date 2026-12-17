@@ -43,7 +43,7 @@ export default function LoginPage() {
           <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
             <Zap className="w-6 h-6 text-white" />
           </div>
-          <span className="text-2xl font-bold text-slate-900 dark:text-white">StockFlow</span>
+          <span className="text-2xl font-bold text-slate-900 dark:text-white">LitoSaas</span>
         </div>
 
         <h1 className="text-center text-xl font-semibold text-slate-900 dark:text-white mb-1">

@@ -82,7 +82,7 @@ export function OnboardingChecklist({
             🚀 Primeiros passos
           </h3>
           <p className="text-slate-400 text-xs mt-0.5">
-            Configure seu StockFlow em minutos
+            Configure seu LitoSaas em minutos
           </p>
         </div>
         <div className="flex items-center gap-2">

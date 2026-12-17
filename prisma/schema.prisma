@@ -13,7 +13,6 @@ model Tenant {
   name         String
   slug         String   @unique
   plan         String   @default("free")
-  shopeeShopId String?  @unique
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -26,7 +25,6 @@ model Tenant {
   sales              Sale[]
   notifications      Notification[]
   integrationConfigs IntegrationConfig[]
-  webhookEvents      WebhookEvent[]
   activityLogs       ActivityLog[]
 
   // NOVO: relações de monetização
@@ -137,7 +135,6 @@ model Product {
   stockQuantity   Int           @default(0)
   minStockLevel   Int           @default(5)
   unit            String        @default("un")
-  shopeeProductId String?
   status          ProductStatus @default(ACTIVE)
   deletedAt       DateTime?
   createdAt       DateTime      @default(now())
@@ -210,7 +207,6 @@ enum SaleStatus {
 
 enum SaleChannel {
   MANUAL
-  SHOPEE
   ELO7
   MAGALU
   MERCADO_LIVRE
@@ -313,30 +309,6 @@ model IntegrationConfig {
 
   @@unique([tenantId, type])
   @@index([tenantId])
-}
-
-model WebhookEvent {
-  id              String    @id @default(cuid())
-  tenantId        String
-  source          String
-  /// ID estável do evento na origem (Shopee ordersn, hash do payload, etc).
-  /// Usado para idempotência: dois POSTs com mesmo (source, externalEventId)
-  /// retornam 200 sem criar duplicata. Nullable porque eventos legados não têm.
-  externalEventId String?
-  eventType       String
-  payload         Json
-  status          String    @default("received")
-  errorMessage    String?   @db.Text
-  processedAt     DateTime?
-  createdAt       DateTime  @default(now())
-
-  tenant Tenant @relation(fields: [tenantId], references: [id])
-
-  @@unique([source, externalEventId])
-  @@index([tenantId])
-  @@index([source])
-  @@index([status])
-  @@index([createdAt])
 }
 
 // ─── AUDITORIA ─────────────────────────────────────────────

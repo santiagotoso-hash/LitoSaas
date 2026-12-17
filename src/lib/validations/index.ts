@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Senha mínima do StockFlow:
+ * Senha mínima do LitoSaas:
  *   - 10 caracteres ou mais
  *   - Pelo menos uma letra
  *   - Pelo menos um dígito
@@ -40,7 +40,7 @@ export const saleSchema = z.object({
   customerEmail: z.string().email().optional().or(z.literal("")),
   discount: z.number().min(0).default(0),
   shippingCost: z.number().min(0).default(0),
-  channel: z.enum(["MANUAL", "SHOPEE", "ELO7", "MAGALU", "MERCADO_LIVRE", "AMAZON", "OTHER"]).default("MANUAL"),
+  channel: z.enum(["MANUAL", "ELO7", "MAGALU", "MERCADO_LIVRE", "AMAZON", "OTHER"]).default("MANUAL"),
   status: z.enum(["PENDING", "PAID", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"]).default("PAID"),
   notes: z.string().optional(),
   saleDate: z.date().optional(),

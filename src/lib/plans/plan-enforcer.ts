@@ -26,7 +26,6 @@ export type FeatureFlag =
   | "advancedReports"
   | "exportCsv"
   | "exportExcel"
-  | "shopeeIntegration"
   | "multiMarketplace"
   | "smartAlerts"
   | "apiAccess"
@@ -39,14 +38,12 @@ const PLAN_FEATURES: Record<PlanName, ReadonlySet<FeatureFlag>> = {
   STARTER: new Set<FeatureFlag>([
     "reports",
     "exportCsv",
-    "shopeeIntegration",
   ]),
   PRO: new Set<FeatureFlag>([
     "reports",
     "advancedReports",
     "exportCsv",
     "exportExcel",
-    "shopeeIntegration",
     "smartAlerts",
     "apiAccess",
     "whatsappNotifications",
@@ -56,7 +53,6 @@ const PLAN_FEATURES: Record<PlanName, ReadonlySet<FeatureFlag>> = {
     "advancedReports",
     "exportCsv",
     "exportExcel",
-    "shopeeIntegration",
     "multiMarketplace",
     "smartAlerts",
     "apiAccess",

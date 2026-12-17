@@ -8,7 +8,6 @@ async function main() {
 
   // Limpar dados existentes (na ordem correta para evitar FK violations)
   await prisma.activityLog.deleteMany();
-  await prisma.webhookEvent.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.stockExit.deleteMany();
   await prisma.stockEntry.deleteMany();
@@ -108,8 +107,7 @@ async function main() {
   // ─── 6. Vendas simuladas ──────────────────────────────────
   const salesData = [
     {
-      channel: "SHOPEE" as const,
-      externalOrderId: "SHOP2024001",
+      channel: "MANUAL" as const,
       customerName: "Ana Paula Ferreira",
       items: [{ product: prod1, qty: 5 }, { product: prod4, qty: 3 }],
       daysAgo: 25,
@@ -121,8 +119,7 @@ async function main() {
       daysAgo: 18,
     },
     {
-      channel: "SHOPEE" as const,
-      externalOrderId: "SHOP2024002",
+      channel: "MANUAL" as const,
       customerName: "Beatriz Souza",
       items: [{ product: products[8], qty: 1 }, { product: products[6], qty: 2 }],
       daysAgo: 10,
@@ -134,8 +131,7 @@ async function main() {
       daysAgo: 5,
     },
     {
-      channel: "SHOPEE" as const,
-      externalOrderId: "SHOP2024003",
+      channel: "MANUAL" as const,
       customerName: "Juliana Costa",
       items: [{ product: products[9], qty: 1 }],
       daysAgo: 1,
@@ -166,7 +162,6 @@ async function main() {
       data: {
         tenantId: tenant.id, userId: user.id,
         channel: saleData.channel,
-        externalOrderId: saleData.externalOrderId,
         customerName: saleData.customerName,
         subtotal, discount: 0, shippingCost: 0,
         totalAmount: subtotal, totalCost,
@@ -212,17 +207,6 @@ async function main() {
     ],
   });
   console.log("✅ 2 notificações de estoque criadas");
-
-  // ─── 8. Config de integração mock ─────────────────────────
-  await prisma.integrationConfig.create({
-    data: {
-      tenantId: tenant.id,
-      type: "SHOPEE",
-      encryptedCredentials: "{}",
-      isActive: true,
-      isMockMode: true,
-    },
-  });
 
   console.log("🎉 Seed concluído com sucesso!");
   console.log("─────────────────────────────");
