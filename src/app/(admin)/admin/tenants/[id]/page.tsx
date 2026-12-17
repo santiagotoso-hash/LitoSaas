@@ -5,6 +5,8 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
 import { AdminTenantActions } from "./AdminTenantActions";
+import { PaidUntilCard } from "./PaidUntilCard";
+import { paymentStatus, toDay } from "@/lib/plans/paid-until";
 import { getPlanLimits } from "@/lib/plans";
 import { getTenantAccess } from "@/lib/plans/tenant-access";
 import type { Access } from "@/lib/plans/access";
@@ -48,6 +50,15 @@ export default async function TenantDetailsPage({
             />
         </div>
       </div>
+
+      {access.phase === "active" && tenant.subscription && !tenant.users.some((u) => u.role === "SUPERADMIN") && (
+        <PaidUntilCard
+          key={toDay(tenant.subscription.currentPeriodEnd)}
+          tenantId={tenant.id}
+          day={toDay(tenant.subscription.currentPeriodEnd)}
+          status={paymentStatus(tenant.subscription.currentPeriodEnd)}
+        />
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="md:col-span-2 space-y-8">

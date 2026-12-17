@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { getPlanLimits } from "@/lib/plans";
 import { resolveAccess } from "@/lib/plans/access";
+import { describePayment, formatDay, paymentStatus, toDay, PAYMENT_COLORS } from "@/lib/plans/paid-until";
 
 function usageLabel(current: number, limit: number | null) {
   return `${current} / ${limit === null ? "∞" : limit}`;
@@ -68,7 +69,7 @@ export default async function AdminTenantsPage({
               <th className="px-4 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Produtos</th>
               <th className="px-4 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Vendas no mês</th>
               <th className="px-4 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Status</th>
-              <th className="px-4 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Data Cadastro</th>
+              <th className="px-4 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Pago até</th>
               <th className="px-4 py-6 text-right pr-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Ação</th>
             </tr>
           </thead>
@@ -123,8 +124,17 @@ export default async function AdminTenantsPage({
                     </span>
                   </div>
                 </td>
-                <td className="px-4 py-6 text-sm font-bold text-slate-500">
-                  {new Date(tenant.createdAt).toLocaleDateString('pt-BR')}
+                <td className="px-4 py-6 whitespace-nowrap">
+                  {access.phase === "active" && !isOwnerStore && tenant.subscription ? (
+                    <>
+                      <div className="text-sm font-bold text-slate-700">{formatDay(toDay(tenant.subscription.currentPeriodEnd))}</div>
+                      <div className={`text-xs font-bold ${PAYMENT_COLORS[paymentStatus(tenant.subscription.currentPeriodEnd).kind]}`}>
+                        {describePayment(paymentStatus(tenant.subscription.currentPeriodEnd))}
+                      </div>
+                    </>
+                  ) : (
+                    <span className="text-sm text-slate-400">—</span>
+                  )}
                 </td>
                 <td className="px-4 py-6 text-right pr-6">
                   <Link 

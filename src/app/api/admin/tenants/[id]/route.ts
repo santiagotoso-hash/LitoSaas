@@ -8,6 +8,7 @@ import type { SessionUser } from "@/types";
 import { PlanName } from "@prisma/client";
 import { PLAN_DETAILS } from "@/constants/plans";
 import { addDays } from "@/lib/plans/access";
+import { addMonth, fromDay, isValidDay, toDay } from "@/lib/plans/paid-until";
 import { getTenantAccess } from "@/lib/plans/tenant-access";
 import { z } from "zod";
 
@@ -15,6 +16,10 @@ const patchSchema = z.object({
   plan: z.enum(["FREE", "STARTER", "PRO", "ENTERPRISE"]).optional(),
   isActive: z.boolean().optional(),
   extendTrialDays: z.number().int().min(1).max(365).optional(),
+  /** Define manualmente a data "pago até". */
+  paidUntil: z.string().refine(isValidDay, "Data inválida").optional(),
+  /** Registra um mês pago. Recebe a data que o admin estava vendo. */
+  registerPayment: z.object({ expected: z.string() }).optional(),
 });
 
 /**
@@ -43,8 +48,50 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       );
     }
 
-    const { plan, isActive, extendTrialDays } = parsed.data;
+    const { plan, isActive, extendTrialDays, paidUntil, registerPayment } = parsed.data;
     const adminUserId = user.id;
+
+    if (paidUntil || registerPayment) {
+      const access = await getTenantAccess(tenantId);
+      const current = await prisma.subscription.findUnique({ where: { tenantId } });
+      if (access.phase !== "active" || !current) {
+        return NextResponse.json({ error: "Ative um plano para esta loja primeiro" }, { status: 409 });
+      }
+
+      if (paidUntil) {
+        await prisma.subscription.update({
+          where: { tenantId },
+          data: { currentPeriodEnd: fromDay(paidUntil) },
+        });
+      } else if (registerPayment) {
+        const day = toDay(current.currentPeriodEnd);
+        const conflict = NextResponse.json(
+          { error: "A data desta loja mudou. Atualize a página antes de registrar o pagamento." },
+          { status: 409 }
+        );
+        if (day !== registerPayment.expected) return conflict;
+        const saved = await prisma.$transaction(async (tx) => {
+          // Condicional à data lida: dois cliques não viram dois meses.
+          const { count } = await tx.subscription.updateMany({
+            where: { tenantId, currentPeriodEnd: current.currentPeriodEnd },
+            data: { currentPeriodEnd: fromDay(addMonth(day)), status: "ACTIVE" },
+          });
+          if (count === 0) return false;
+          await tx.billingEvent.create({
+            data: {
+              tenantId,
+              type: "PAYMENT_SUCCEEDED",
+              gateway: "manual",
+              status: "processed",
+              amount: current.priceMonthly,
+              payload: { adminId: adminUserId, paidUntil: addMonth(day) },
+            },
+          });
+          return true;
+        });
+        if (!saved) return conflict;
+      }
+    }
 
     if (extendTrialDays) {
       const access = await getTenantAccess(tenantId);
@@ -86,8 +133,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       });
 
       const priceMonthly = PLAN_DETAILS[planUpper].priceMonthly;
-      const periodEnd = new Date();
-      periodEnd.setMonth(periodEnd.getMonth() + 1);
+      // Trocar de plano não mexe na data já paga; sair do teste começa um mês novo.
+      const before = await getTenantAccess(tenantId);
+      const existing = await prisma.subscription.findUnique({ where: { tenantId } });
+      const periodEnd =
+        before.phase === "active" && existing
+          ? existing.currentPeriodEnd
+          : fromDay(addMonth(toDay(new Date())));
 
       await prisma.subscription.upsert({
         where: { tenantId },

@@ -1,10 +1,13 @@
 import { AdminService } from "@/services/admin.service";
+import Link from "next/link";
+import { getPaymentsDue } from "@/lib/plans/payments-due";
+import { describePayment, formatDay, toDay, PAYMENT_COLORS } from "@/lib/plans/paid-until";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/utils";
 import { BanknotesIcon, UsersIcon, ShoppingBagIcon, Square3Stack3DIcon } from '@heroicons/react/24/outline'; // Assuming these icons are from heroicons
 
 export default async function AdminDashboardPage() {
-  const metrics = await AdminService.getSaasMetrics();
+  const [metrics, due] = await Promise.all([AdminService.getSaasMetrics(), getPaymentsDue()]);
 
   return (
     <div className="space-y-10">
@@ -16,6 +19,33 @@ export default async function AdminDashboardPage() {
            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-1">Última atualização</p>
            <p className="text-sm font-semibold text-slate-600">{new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
         </div>
+      </div>
+
+      <div data-testid="payments-due" className="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 p-8">
+        <h3 className="text-xl font-black text-slate-900 mb-4">Pagamentos para cobrar</h3>
+        {due.length === 0 ? (
+          <p className="text-sm text-slate-500">Ninguém atrasado nem vencendo nos próximos 7 dias.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {due.map((item) => (
+              <li key={item.tenantId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div>
+                  <p className="font-bold text-slate-900">{item.name}</p>
+                  <p className="text-xs text-slate-500">{item.email}</p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="text-right">
+                    <p className={`text-sm font-bold ${PAYMENT_COLORS[item.status.kind]}`}>{describePayment(item.status)}</p>
+                    <p className="text-xs text-slate-500">pago até {formatDay(toDay(item.paidUntil))}</p>
+                  </div>
+                  <Link href={`/admin/tenants/${item.tenantId}`} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
+                    Abrir
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
