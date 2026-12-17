@@ -8,6 +8,7 @@ import {
   UsersIcon, 
   BanknotesIcon,
   HomeIcon,
+  KeyIcon,
   ArrowRightOnRectangleIcon
 } from "@heroicons/react/24/outline";
 
@@ -16,6 +17,7 @@ const ADMIN_NAVIGATION = [
   { name: 'Lojas (Tenants)', href: '/admin/tenants', icon: UsersIcon },
   { name: 'Assinaturas & Billing', href: '/admin/billing', icon: BanknotesIcon },
   { name: 'Planos', href: '/admin/plans', icon: Square3Stack3DIcon },
+  { name: 'Minha senha', href: '/admin/password', icon: KeyIcon },
 ];
 
 export default function AdminSidebar() {

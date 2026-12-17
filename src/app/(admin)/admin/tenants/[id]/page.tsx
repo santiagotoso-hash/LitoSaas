@@ -1,5 +1,6 @@
 import { AdminService } from "@/services/admin.service";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -136,8 +137,12 @@ export default async function TenantDetailsPage({
                             <Badge variant="outline" className="font-black text-[10px] bg-white border-slate-200">{u.role}</Badge>
                           </td>
                           <td className="px-8 py-5">
-                            {u.role !== "SUPERADMIN" && (
+                            {u.role !== "SUPERADMIN" ? (
                               <ResetPasswordButton userId={u.id} email={u.email} phone={tenant.phone} />
+                            ) : (
+                              <Link href="/admin/password" className="text-xs font-semibold text-indigo-600 hover:underline whitespace-nowrap">
+                                Trocar em Minha senha
+                              </Link>
                             )}
                           </td>
                         </tr>
