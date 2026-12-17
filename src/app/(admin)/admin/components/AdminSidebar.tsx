@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { 
   Square3Stack3DIcon, 
   UsersIcon, 
+  UserGroupIcon,
   BanknotesIcon,
   HomeIcon,
   KeyIcon,
@@ -15,6 +16,7 @@ import {
 const ADMIN_NAVIGATION = [
   { name: 'Visão Geral', href: '/admin', icon: HomeIcon },
   { name: 'Lojas (Tenants)', href: '/admin/tenants', icon: UsersIcon },
+  { name: 'Usuários', href: '/admin/users', icon: UserGroupIcon },
   { name: 'Assinaturas & Billing', href: '/admin/billing', icon: BanknotesIcon },
   { name: 'Planos', href: '/admin/plans', icon: Square3Stack3DIcon },
   { name: 'Minha senha', href: '/admin/password', icon: KeyIcon },
