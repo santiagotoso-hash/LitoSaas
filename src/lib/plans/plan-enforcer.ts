@@ -38,6 +38,7 @@ const PLAN_FEATURES: Record<PlanName, ReadonlySet<FeatureFlag>> = {
   STARTER: new Set<FeatureFlag>([
     "reports",
     "exportCsv",
+    "exportExcel",
   ]),
   PRO: new Set<FeatureFlag>([
     "reports",
@@ -68,7 +69,7 @@ class PlanEnforcer {
     
     // Fallback para FREE se não houver registro (tenant novo)
     return {
-      plan: (sub?.plan as PlanName) || "FREE",
+      plan: (!sub || sub.status === "CANCELED" ? "FREE" : sub.plan) as PlanName,
       status: sub?.status || "ACTIVE",
     };
   }
@@ -122,7 +123,7 @@ class PlanEnforcer {
     startOfMonth.setHours(0, 0, 0, 0);
 
     const current = await prisma.sale.count({
-      where: { tenantId, saleDate: { gte: startOfMonth } }
+      where: { tenantId, createdAt: { gte: startOfMonth } }
     });
 
     if (current >= limits.maxSalesPerMonth) {
@@ -196,7 +197,7 @@ class PlanEnforcer {
       prisma.sale.count({
         where: { 
           tenantId, 
-          saleDate: { gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) } 
+          createdAt: { gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) } 
         }
       }),
       prisma.integrationConfig.count({ where: { tenantId, isActive: true } })

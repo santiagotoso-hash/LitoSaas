@@ -95,10 +95,13 @@ export class AdminService {
 
   static async getTenantsList(page = 1, limit = 10, search?: string) {
     const skip = (page - 1) * limit;
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const where = search ? {
       OR: [
         { name: { contains: search, mode: 'insensitive' as const } },
         { slug: { contains: search, mode: 'insensitive' as const } },
+        { users: { some: { email: { contains: search, mode: 'insensitive' as const } } } },
       ]
     } : {};
 
@@ -107,7 +110,19 @@ export class AdminService {
         where,
         include: {
           subscription: true,
-          _count: { select: { users: true, products: { where: { deletedAt: null } }, sales: true } }
+          users: {
+            where: { role: { in: ['OWNER', 'SUPERADMIN'] } },
+            select: { email: true },
+            orderBy: { createdAt: 'asc' },
+            take: 1,
+          },
+          _count: {
+            select: {
+              users: true,
+              products: { where: { deletedAt: null } },
+              sales: { where: { createdAt: { gte: startOfMonth } } },
+            },
+          },
         },
         orderBy: { createdAt: 'desc' },
         skip,

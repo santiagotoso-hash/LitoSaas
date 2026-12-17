@@ -1,47 +1,39 @@
+/**
+ * Cria (ou promove) o superadmin do LitoSaas.
+ *
+ *   ADMIN_EMAIL=voce@exemplo.com ADMIN_PASSWORD='uma senha forte' npm run db:seed-admin
+ */
 import { PrismaClient } from "@prisma/client";
 import { hashSync } from "bcryptjs";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const email = "admin@stockflow.com";
-  // Em algumas versões do app, a senha usa genSalt/hash do bcrypt
-  const passwordHash = hashSync("admin123456", 12);
-
-  let adminTenant = await prisma.tenant.findFirst({ where: { slug: "admin" } });
-  if (!adminTenant) {
-    adminTenant = await prisma.tenant.create({
-      data: { name: "Admin Tenant", slug: "admin", plan: "enterprise" }
-    });
+  const email = process.env.ADMIN_EMAIL?.trim();
+  const password = process.env.ADMIN_PASSWORD;
+  if (!email || !password || password.length < 12) {
+    throw new Error("Defina ADMIN_EMAIL e ADMIN_PASSWORD (mínimo 12 caracteres).");
   }
+  const passwordHash = hashSync(password, 12);
 
-  let adminUser = await prisma.user.findUnique({ where: { email } });
+  const tenant = await prisma.tenant.upsert({
+    where: { slug: "admin" },
+    update: {},
+    create: { name: "Admin LitoSaas", slug: "admin" },
+  });
 
-  if (!adminUser) {
-    adminUser = await prisma.user.create({
-      data: {
-        tenantId: adminTenant.id,
-        email,
-        name: "Admin LitoSaas",
-        passwordHash,
-        role: "SUPERADMIN",
-      },
-    });
-    console.log(`Admin criado:\nemail: ${email}\nsenha: admin123456`);
-  } else {
-    await prisma.user.update({
-      where: { email },
-      data: { role: "SUPERADMIN", passwordHash }
-    });
-    console.log(`Admin atualizado:\nemail: ${email}\nsenha: admin123456`);
-  }
+  await prisma.user.upsert({
+    where: { email },
+    update: { role: "SUPERADMIN", passwordHash, isActive: true },
+    create: { tenantId: tenant.id, email, name: "Superadmin", passwordHash, role: "SUPERADMIN" },
+  });
+
+  console.log(`Superadmin pronto: ${email}`);
 }
 
 main()
   .catch((e) => {
-    console.error(e);
+    console.error(e instanceof Error ? e.message : e);
     process.exit(1);
   })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+  .finally(() => prisma.$disconnect());

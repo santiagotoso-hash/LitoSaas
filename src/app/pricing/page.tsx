@@ -1,5 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Zap, Check, X } from "lucide-react";
+import { WHATSAPP_URL } from "@/lib/contact";
+import { Check, X } from "lucide-react";
 import { PLANS, type PlanKey } from "@/lib/plans";
 
 export const metadata = {
@@ -7,18 +9,16 @@ export const metadata = {
   description: "Escolha o plano ideal para o seu negócio. Comece grátis hoje.",
 };
 
-const PLAN_ORDER: PlanKey[] = ["free", "basic", "pro", "premium"];
+const PLAN_ORDER: PlanKey[] = ["free", "basic", "pro"];
 
 const FEATURE_LIST = [
   { key: "maxProducts",           label: "Produtos" },
   { key: "maxSalesPerMonth",      label: "Vendas por mês" },
   { key: "maxUsers",              label: "Usuários" },
+  { key: "maxNfePerMonth",        label: "Emissão de NF-e avulsa" },
   { key: "excelExport",           label: "Exportação Excel" },
   { key: "advancedReports",       label: "Relatórios avançados" },
   { key: "smartAlerts",           label: "Alertas inteligentes" },
-  { key: "multiStore",            label: "Multi-loja" },
-  { key: "prioritySupport",       label: "Suporte prioritário" },
-  { key: "apiAccess",             label: "API (em breve)" },
 ];
 
 function formatFeatureValue(key: string, plan: (typeof PLANS)[PlanKey]): React.ReactNode {
@@ -30,6 +30,9 @@ function formatFeatureValue(key: string, plan: (typeof PLANS)[PlanKey]): React.R
   }
   if (key === "maxUsers") {
     return plan.maxUsers >= 999 ? "Ilimitado" : `${plan.maxUsers} usuário${plan.maxUsers > 1 ? "s" : ""}`;
+  }
+  if (key === "maxNfePerMonth" && plan.maxNfePerMonth > 0) {
+    return `até ${plan.maxNfePerMonth.toLocaleString("pt-BR")}/mês`;
   }
   const featureValue = (plan.features as unknown as Record<string, boolean>)[key];
   return featureValue ? (
@@ -53,7 +56,7 @@ export default async function PricingPage() {
       <nav className="border-b border-white/5 bg-[#0a0f1e]/80 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 font-bold text-lg">
-            <Zap className="w-5 h-5 text-blue-400" />
+            <Image src="/logo.png" alt="" width={28} height={28} className="w-7 h-7" />
             LitoSaas
           </Link>
           <div className="flex items-center gap-3">
@@ -82,7 +85,7 @@ export default async function PricingPage() {
 
       {/* ─── CARDS DE PLANOS ────────────────────────── */}
       <section className="pb-16 px-6">
-        <div className="max-w-6xl mx-auto grid md:grid-cols-4 gap-6">
+        <div className="max-w-5xl mx-auto grid md:grid-cols-3 gap-6">
           {PLAN_ORDER.map((key) => {
             const plan = PLANS[key];
             const isPro = key === "pro";
@@ -142,6 +145,13 @@ export default async function PricingPage() {
                     </span>
                   </div>
 
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-slate-400">NF-e avulsa/mês</span>
+                    <span className={plan.maxNfePerMonth > 0 ? "text-white font-semibold" : "text-slate-600"}>
+                      {plan.maxNfePerMonth > 0 ? `até ${plan.maxNfePerMonth.toLocaleString("pt-BR")}` : "—"}
+                    </span>
+                  </div>
+
                   <div className="border-t border-white/5 my-3" />
 
                   {/* Features */}
@@ -149,8 +159,6 @@ export default async function PricingPage() {
                     { key: "excelExport", label: "Exportação Excel" },
                     { key: "advancedReports", label: "Relatórios avançados" },
                     { key: "smartAlerts", label: "Alertas inteligentes" },
-                    { key: "multiStore", label: "Multi-loja" },
-                    { key: "prioritySupport", label: "Suporte prioritário" },
                   ].map(({ key: fKey, label }) => {
                     const has = (plan.features as unknown as Record<string, boolean>)[fKey];
                     return (
@@ -256,12 +264,12 @@ export default async function PricingPage() {
       {/* ─── FOOTER ─────────────────────────────────── */}
       <footer className="border-t border-white/5 py-10 px-6">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2 font-bold text-slate-400">
-            <Zap className="w-4 h-4 text-blue-400" />
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" title="Fale conosco no WhatsApp" className="flex items-center gap-2 font-bold text-slate-400 hover:text-white transition-colors">
+            <Image src="/logo.png" alt="" width={24} height={24} className="w-6 h-6" />
             LitoSaas
-          </Link>
+          </a>
           <p className="text-slate-600 text-sm">
-            © {new Date().getFullYear()} LitoSaas · Controle de estoque para vendedores
+            © {new Date().getFullYear()} LitoCode · Sistemas e apps sob medida
           </p>
           <div className="flex gap-4 text-sm text-slate-500">
             <Link href="/login" className="hover:text-white transition-colors">Entrar</Link>

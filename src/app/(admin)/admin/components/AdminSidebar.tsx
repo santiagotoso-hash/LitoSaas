@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { 
@@ -24,9 +25,7 @@ export default function AdminSidebar() {
     <div className="w-68 bg-gradient-to-b from-[#0F172A] via-[#1E1B4B] to-[#111827] text-white flex flex-col min-h-screen border-r border-white/5 shadow-2xl">
       <div className="h-20 flex items-center px-8 border-b border-white/5 bg-white/5 backdrop-blur-sm">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-             <Square3Stack3DIcon className="w-5 h-5 text-white" />
-          </div>
+          <Image src="/logo.png" alt="" width={32} height={32} className="w-8 h-8" />
           <span className="font-bold text-lg tracking-tight bg-gradient-to-br from-white to-slate-400 bg-clip-text text-transparent">
             LitoSaas <span className="text-indigo-400 font-light">Admin</span>
           </span>

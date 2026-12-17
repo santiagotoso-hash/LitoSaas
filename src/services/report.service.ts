@@ -1,14 +1,15 @@
 import prisma from "@/lib/db";
+import { paymentMethodLabel } from "@/lib/payment-methods";
 import type { SaleReportFilters, TopProduct } from "@/types";
 
 export class ReportService {
   static async getSalesReport(tenantId: string, filters: SaleReportFilters) {
-    const { from, to, channel, status } = filters;
+    const { from, to, paymentMethod, status } = filters;
 
     const sales = await prisma.sale.findMany({
       where: {
         tenantId,
-        ...(channel ? { channel: channel as never } : {}),
+        ...(paymentMethod ? { paymentMethod: paymentMethod as never } : {}),
         ...(status ? { status: status as never } : {}),
         ...(from || to
           ? {
@@ -34,7 +35,7 @@ export class ReportService {
       sale.items.map((item) => ({
         "ID Venda": sale.id,
         Data: new Date(sale.saleDate).toLocaleDateString("pt-BR"),
-        Canal: sale.channel,
+        "Forma de pagamento": paymentMethodLabel(sale.paymentMethod),
         "Pedido Externo": sale.externalOrderId ?? "",
         Cliente: sale.customerName ?? "",
         Produto: item.product.name,

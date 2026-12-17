@@ -1,4 +1,5 @@
 import prisma from "@/lib/db";
+import { PAYMENT_METHOD_LABELS } from "@/lib/payment-methods";
 import { type NotificationType, Prisma } from "@prisma/client";
 
 interface CreateNotificationInput {
@@ -72,15 +73,15 @@ export class NotificationService {
 
   static async createNewSaleNotification(
     tenantId: string,
-    saleData: { id: string; totalAmount: number; channel: string; customerName?: string | null }
+    saleData: { id: string; totalAmount: number; paymentMethod: string | null; customerName?: string | null }
   ) {
     return this.createNotification({
       tenantId,
       type: "NEW_SALE",
       title: "Nova venda registrada",
-      message: `Venda de R$ ${Number(saleData.totalAmount).toFixed(2)} via ${saleData.channel}${saleData.customerName ? ` para ${saleData.customerName}` : ""}.`,
+      message: `Venda de R$ ${Number(saleData.totalAmount).toFixed(2)}${saleData.paymentMethod ? ` (${PAYMENT_METHOD_LABELS[saleData.paymentMethod]})` : ""}${saleData.customerName ? ` para ${saleData.customerName}` : ""}.`,
       link: `/sales/${saleData.id}`,
-      metadata: { saleId: saleData.id, channel: saleData.channel },
+      metadata: { saleId: saleData.id, paymentMethod: saleData.paymentMethod },
     });
   }
 }

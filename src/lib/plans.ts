@@ -2,12 +2,13 @@ import { prisma } from "@/lib/db";
 
 // ─── DEFINIÇÃO DOS PLANOS ─────────────────────────────────────
 
-export type PlanKey = "free" | "basic" | "pro" | "premium";
+export type PlanKey = "free" | "basic" | "pro";
 
 export interface PlanLimits {
   maxProducts: number | null;     // null = ilimitado
   maxSalesPerMonth: number | null;
   maxUsers: number;
+  maxNfePerMonth: number;         // 0 = sem emissão de NF-e
   features: PlanFeatures;
 }
 
@@ -42,6 +43,7 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
     maxProducts: 100,
     maxSalesPerMonth: 500,
     maxUsers: 1,
+    maxNfePerMonth: 0,
     features: {
       excelExport: false,
       advancedReports: false,
@@ -54,14 +56,15 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
   basic: {
     key: "basic",
     name: "Basic",
-    price: 2990,
-    priceLabel: "R$ 29,90/mês",
+    price: 12990,
+    priceLabel: "R$ 129,90/mês",
     description: "Para quem está crescendo",
     highlighted: false,
     cta: "Assinar Basic",
     maxProducts: 500,
     maxSalesPerMonth: 2000,
     maxUsers: 2,
+    maxNfePerMonth: 200,
     features: {
       excelExport: true,
       advancedReports: false,
@@ -74,14 +77,15 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
   pro: {
     key: "pro",
     name: "Pro",
-    price: 5990,
-    priceLabel: "R$ 59,90/mês",
+    price: 25990,
+    priceLabel: "R$ 259,90/mês",
     description: "Para vendedores sérios",
     highlighted: true,
     cta: "Assinar Pro",
     maxProducts: null,
     maxSalesPerMonth: null,
     maxUsers: 5,
+    maxNfePerMonth: 1000,
     features: {
       excelExport: true,
       advancedReports: true,
@@ -91,30 +95,28 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
       apiAccess: false,
     },
   },
-  premium: {
-    key: "premium",
-    name: "Premium",
-    price: null,
-    priceLabel: "Consultar",
-    description: "Para operações de alto volume",
-    highlighted: false,
-    cta: "Falar com a equipe",
-    maxProducts: null,
-    maxSalesPerMonth: null,
-    maxUsers: 999,
-    features: {
-      excelExport: true,
-      advancedReports: true,
-      smartAlerts: true,
-      multiStore: true,
-      prioritySupport: true,
-      apiAccess: true,
-    },
-  },
+};
+
+// O banco guarda FREE/STARTER/PRO/ENTERPRISE; a página de preços, free/basic/pro.
+const DB_PLAN_TO_KEY: Record<string, PlanKey> = {
+  FREE: "free",
+  STARTER: "basic",
+  PRO: "pro",
+  ENTERPRISE: "pro",
 };
 
 export function getPlanLimits(plan: string): PlanDefinition {
-  return PLANS[plan as PlanKey] ?? PLANS.free;
+  if (plan === "ENTERPRISE") return { ...PLANS.pro, name: "Enterprise", maxUsers: 999999 };
+  return PLANS[DB_PLAN_TO_KEY[plan] ?? "free"];
+}
+
+/** Plano em vigor: o da assinatura. Sem assinatura ou cancelada = Free. */
+async function getEffectivePlan(tenantId: string): Promise<string> {
+  const sub = await prisma.subscription.findUnique({
+    where: { tenantId },
+    select: { plan: true, status: true },
+  });
+  return !sub || sub.status === "CANCELED" ? "FREE" : sub.plan;
 }
 
 // ─── VERIFICAÇÕES DE LIMITE ──────────────────────────────────
@@ -125,13 +127,9 @@ export async function checkProductLimit(tenantId: string): Promise<{
   limit: number | null;
   planKey: string;
 }> {
-  const tenant = await prisma.tenant.findUnique({
-    where: { id: tenantId },
-    select: { plan: true },
-  });
-
-  const planKey = tenant?.plan ?? "free";
-  const limits = getPlanLimits(planKey);
+  const dbPlan = await getEffectivePlan(tenantId);
+  const planKey = DB_PLAN_TO_KEY[dbPlan] ?? "free";
+  const limits = getPlanLimits(dbPlan);
 
   if (limits.maxProducts === null) {
     return { allowed: true, current: 0, limit: null, planKey };
@@ -155,13 +153,9 @@ export async function checkSalesMonthlyLimit(tenantId: string): Promise<{
   limit: number | null;
   planKey: string;
 }> {
-  const tenant = await prisma.tenant.findUnique({
-    where: { id: tenantId },
-    select: { plan: true },
-  });
-
-  const planKey = tenant?.plan ?? "free";
-  const limits = getPlanLimits(planKey);
+  const dbPlan = await getEffectivePlan(tenantId);
+  const planKey = DB_PLAN_TO_KEY[dbPlan] ?? "free";
+  const limits = getPlanLimits(dbPlan);
 
   if (limits.maxSalesPerMonth === null) {
     return { allowed: true, current: 0, limit: null, planKey };
@@ -187,13 +181,9 @@ export async function checkSalesMonthlyLimit(tenantId: string): Promise<{
 }
 
 export async function getTenantUsage(tenantId: string) {
-  const tenant = await prisma.tenant.findUnique({
-    where: { id: tenantId },
-    select: { plan: true },
-  });
-
-  const planKey = tenant?.plan ?? "free";
-  const limits = getPlanLimits(planKey);
+  const dbPlan = await getEffectivePlan(tenantId);
+  const planKey = DB_PLAN_TO_KEY[dbPlan] ?? "free";
+  const limits = getPlanLimits(dbPlan);
 
   const startOfMonth = new Date();
   startOfMonth.setDate(1);

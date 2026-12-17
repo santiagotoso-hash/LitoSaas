@@ -53,13 +53,13 @@ export function OnboardingChecklist({
       id: "stock",
       label: "Adicionar estoque",
       done: stockCount > 0,
-      href: "/inventory",
+      href: "/inventory/entries",
     },
     {
       id: "sale",
       label: "Registrar primeira venda",
       done: saleCount > 0,
-      href: "/sales",
+      href: "/sales/new",
     },
   ];
 

@@ -1,29 +1,28 @@
 "use client";
 
+import { paymentMethodLabel } from "@/lib/payment-methods";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 
-const CHANNEL_COLORS: Record<string, string> = {
-  MANUAL: "#6366f1",
-  ELO7: "#f59e0b",
-  MAGALU: "#0ea5e9",
-  MERCADO_LIVRE: "#fbbf24",
-  AMAZON: "#f97316",
-  OTHER: "#8b5cf6",
+const COLORS: Record<string, string> = {
+  DINHEIRO: "#22c55e",
+  PIX: "#14b8a6",
+  CREDITO: "#6366f1",
+  DEBITO: "#f59e0b",
 };
 
-interface ChannelPieChartProps {
-  data: { channel: string; count: number; revenue: number }[];
-  onPieClick: (channel: string) => void;
+interface PaymentPieChartProps {
+  data: { paymentMethod: string | null; count: number; revenue: number }[];
+  onPieClick: () => void;
 }
 
-export default function ChannelPieChart({ data, onPieClick }: ChannelPieChartProps) {
+export default function PaymentPieChart({ data, onPieClick }: PaymentPieChartProps) {
   return (
     <ResponsiveContainer width="100%" height={240}>
       <PieChart>
         <Pie 
-          data={data} 
+          data={data.map((d) => ({ ...d, label: paymentMethodLabel(d.paymentMethod) }))}
           dataKey="count" 
-          nameKey="channel" 
+          nameKey="label" 
           cx="50%" 
           cy="50%" 
           outerRadius={80} 
@@ -32,16 +31,11 @@ export default function ChannelPieChart({ data, onPieClick }: ChannelPieChartPro
           }
           labelLine={false}
           fontSize={10}
-          onClick={(payload: unknown) => {
-            const item = payload as { channel?: string } | undefined;
-            if (item?.channel) {
-              onPieClick(item.channel);
-            }
-          }}
+          onClick={onPieClick}
           style={{ cursor: "pointer" }}
         >
           {data.map((entry) => (
-            <Cell key={entry.channel} fill={CHANNEL_COLORS[entry.channel] ?? "#6366f1"} />
+            <Cell key={entry.paymentMethod ?? "none"} fill={COLORS[entry.paymentMethod ?? ""] ?? "#94a3b8"} />
           ))}
         </Pie>
         <Tooltip

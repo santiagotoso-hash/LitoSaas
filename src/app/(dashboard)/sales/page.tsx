@@ -3,13 +3,10 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { formatDate, formatCurrency } from "@/lib/utils";
-import { Search, Eye } from "lucide-react";
+import { Search, Eye, Plus } from "lucide-react";
 import Link from "next/link";
+import { PAYMENT_METHOD_LABELS, paymentMethodLabel } from "@/lib/payment-methods";
 
-const CHANNEL_LABELS: Record<string, string> = {
-  MANUAL: "Manual", ELO7: "Elo7",
-  MAGALU: "Magalu", MERCADO_LIVRE: "Mercado Livre", AMAZON: "Amazon", OTHER: "Outro",
-};
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   PENDING: { label: "Pendente", color: "bg-amber-100 text-amber-700" },
   PAID: { label: "Pago", color: "bg-green-100 text-green-700" },
@@ -28,12 +25,12 @@ async function fetchSales(params: Record<string, string>) {
 
 export default function SalesPage() {
   const [search, setSearch] = useState("");
-  const [channel, setChannel] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("");
   const [status, setStatus] = useState("");
 
   const { data, isLoading } = useQuery({
-    queryKey: ["sales", search, channel, status],
-    queryFn: () => fetchSales({ limit: "30", ...(search ? { search } : {}), ...(channel ? { channel } : {}), ...(status ? { status } : {}) }),
+    queryKey: ["sales", search, paymentMethod, status],
+    queryFn: () => fetchSales({ limit: "30", ...(search ? { search } : {}), ...(paymentMethod ? { paymentMethod } : {}), ...(status ? { status } : {}) }),
     staleTime: 30_000,
   });
 
@@ -41,9 +38,15 @@ export default function SalesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Vendas</h1>
-        <p className="text-sm text-muted-foreground mt-1">{data?.meta?.total ?? 0} venda(s) registrada(s)</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Vendas</h1>
+          <p className="text-sm text-muted-foreground mt-1">{data?.meta?.total ?? 0} venda(s) registrada(s)</p>
+        </div>
+        <Link href="/sales/new"
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white border-2 border-indigo-800 shadow-sm rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
+          <Plus className="w-4 h-4" /> Nova venda
+        </Link>
       </div>
 
       {/* Filtros */}
@@ -53,10 +56,10 @@ export default function SalesPage() {
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por cliente ou pedido..."
             className="w-full pl-9 pr-3 py-2 text-sm border border-input bg-background rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50" />
         </div>
-        <select value={channel} onChange={(e) => setChannel(e.target.value)}
+        <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}
           className="px-3 py-2 text-sm border border-input bg-background rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50">
-          <option value="">Todos os canais</option>
-          {Object.entries(CHANNEL_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <option value="">Todas as formas de pagamento</option>
+          {Object.entries(PAYMENT_METHOD_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <select value={status} onChange={(e) => setStatus(e.target.value)}
           className="px-3 py-2 text-sm border border-input bg-background rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50">
@@ -70,7 +73,7 @@ export default function SalesPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/40">
-                {["Cliente", "Canal", "Itens", "Total", "Lucro", "Status", "Data", ""].map((h) => (
+                {["Cliente", "Pagamento", "Itens", "Total", "Lucro", "Status", "Data", ""].map((h) => (
                   <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">{h}</th>
                 ))}
               </tr>
@@ -85,7 +88,7 @@ export default function SalesPage() {
               ) : sales.length === 0 ? (
                 <tr><td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">Nenhuma venda encontrada</td></tr>
               ) : (
-                sales.map((s: { id: string; customerName: string | null; channel: string; items: unknown[]; totalAmount: number; profit: number; status: string; saleDate: string; externalOrderId?: string }) => {
+                sales.map((s: { id: string; customerName: string | null; paymentMethod: string | null; items: unknown[]; totalAmount: number; profit: number; status: string; saleDate: string; externalOrderId?: string }) => {
                   const statusInfo = STATUS_LABELS[s.status] ?? { label: s.status, color: "bg-gray-100 text-gray-600" };
                   return (
                     <tr key={s.id} className="hover:bg-muted/30 transition-colors">
@@ -96,7 +99,7 @@ export default function SalesPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="text-xs px-2 py-0.5 bg-muted rounded-full">{CHANNEL_LABELS[s.channel] ?? s.channel}</span>
+                        <span className="text-xs px-2 py-0.5 bg-muted rounded-full">{paymentMethodLabel(s.paymentMethod)}</span>
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">{s.items.length} item(s)</td>
                       <td className="px-4 py-3 font-semibold text-foreground">{formatCurrency(s.totalAmount)}</td>

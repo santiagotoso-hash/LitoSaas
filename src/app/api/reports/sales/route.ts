@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
     const filters = {
       from: searchParams.get("from") ?? undefined,
       to: searchParams.get("to") ?? undefined,
-      channel: searchParams.get("channel") as never ?? undefined,
+      paymentMethod: searchParams.get("paymentMethod") ?? undefined,
       status: searchParams.get("status") as never ?? undefined,
       format: (searchParams.get("format") ?? "json") as "json" | "csv",
     };

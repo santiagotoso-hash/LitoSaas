@@ -1,6 +1,6 @@
 "use client";
 
-import { X, Zap, TrendingUp, Package, Bell, BarChart2, Infinity, ArrowUpRight } from "lucide-react";
+import { X, Zap, TrendingUp, FileText, Package, Bell, BarChart2, Infinity, ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { generatePurchaseLink } from "@/lib/contact";
@@ -20,6 +20,7 @@ const PRO_BENEFITS = [
   { icon: Infinity,   text: "Vendas ilimitadas por mês" },
   { icon: BarChart2,  text: "Relatórios avançados de lucro" },
   { icon: Bell,       text: "Alertas inteligentes de estoque" },
+  { icon: FileText,   text: "Até 1.000 NF-e avulsas por mês" },
 ];
 
 export function UpgradeModal({
@@ -41,7 +42,7 @@ export function UpgradeModal({
     const userEmail = session?.user?.email;
 
     setTimeout(() => {
-      window.location.href = generatePurchaseLink("Pro ou Premium", userEmail);
+      window.location.href = generatePurchaseLink("Pro", userEmail);
       setIsLoading(false);
       onClose();
     }, 800);
@@ -55,7 +56,7 @@ export function UpgradeModal({
       case 'products': finalTitle = "Limite de Produtos Atingido"; break;
       case 'users': finalTitle = "Limite de Usuários Atingido"; break;
       case 'sales': finalTitle = "Limite de Vendas Mensais Atingido"; break;
-      case 'features': finalTitle = "Funcionalidade Premium"; break;
+      case 'features': finalTitle = "Funcionalidade do plano Pro"; break;
     }
   }
 

@@ -1,4 +1,5 @@
 import { PlanName } from "@prisma/client";
+import { PLANS, type PlanDefinition } from "@/lib/plans";
 
 export interface PlanLimits {
   maxProducts: number;
@@ -9,37 +10,32 @@ export interface PlanLimits {
   priceMonthly: number;
 }
 
-export const PLAN_DETAILS: Record<PlanName, PlanLimits> = {
-  FREE: {
-    maxProducts: 10,
-    maxUsers: 1,
-    maxSalesPerMonth: 50,
+/** Valor usado para "ilimitado" (a UI mostra ∞ a partir dele). */
+export const UNLIMITED = 999999;
+
+function fromPlan(plan: PlanDefinition, features: string[]): PlanLimits {
+  return {
+    maxProducts: plan.maxProducts ?? UNLIMITED,
+    maxUsers: plan.maxUsers,
+    maxSalesPerMonth: plan.maxSalesPerMonth ?? UNLIMITED,
     maxIntegrations: 0,
-    features: ["Dashboard básico", "Controle de estoque manual"],
-    priceMonthly: 0,
-  },
-  STARTER: {
-    maxProducts: 100,
-    maxUsers: 3,
-    maxSalesPerMonth: 500,
-    maxIntegrations: 1,
-    features: ["Gestão de produtos", "Relatórios mensais"],
-    priceMonthly: 49.9,
-  },
-  PRO: {
-    maxProducts: 1000,
-    maxUsers: 10,
-    maxSalesPerMonth: 5000,
-    maxIntegrations: 5,
-    features: ["Multi-canais", "Relatórios avançados", "API Access", "Suporte prioritário"],
-    priceMonthly: 129.9,
-  },
+    features,
+    priceMonthly: (plan.price ?? 0) / 100,
+  };
+}
+
+/**
+ * Limites por plano do banco. Os números vêm de `PLANS` (@/lib/plans), que é
+ * o que a página de preços mostra: altere lá, nunca aqui.
+ */
+export const PLAN_DETAILS: Record<PlanName, PlanLimits> = {
+  FREE: fromPlan(PLANS.free, ["Dashboard básico", "Controle de estoque"]),
+  STARTER: fromPlan(PLANS.basic, ["Exportação Excel"]),
+  PRO: fromPlan(PLANS.pro, ["Exportação Excel", "Relatórios avançados", "Alertas inteligentes"]),
+  // Não é vendido. Mantido para contas liberadas manualmente.
   ENTERPRISE: {
-    maxProducts: 999999, // Ilimitado na prática
-    maxUsers: 99,
-    maxSalesPerMonth: 999999,
-    maxIntegrations: 99,
-    features: ["Tudo do PRO", "Customizações", "SLA Garantido"],
-    priceMonthly: 499.9, // Valor base ou Sob consulta
+    ...fromPlan(PLANS.pro, ["Conta sem limites"]),
+    maxUsers: UNLIMITED,
+    priceMonthly: 0,
   },
 };

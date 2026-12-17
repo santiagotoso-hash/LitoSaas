@@ -11,6 +11,8 @@ export function AdminTenantActions({ tenantId, currentPlan, isActive }: { tenant
 
   async function handlePlanChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const newPlan = e.target.value;
+    const label = e.target.selectedOptions[0]?.text;
+    if (!window.confirm(`Mudar o plano desta loja para ${label}?`)) return;
     setLoading(true);
     try {
       const res = await fetch(`/api/admin/tenants/${tenantId}`, {
@@ -30,6 +32,7 @@ export function AdminTenantActions({ tenantId, currentPlan, isActive }: { tenant
   }
 
   async function toggleBlock() {
+    if (isActive && !window.confirm("Bloquear esta loja? Os usuários dela perdem o acesso ao sistema.")) return;
     setLoading(true);
     toast.loading("Aplicando estado...", { id: "blockLoad" });
     try {
@@ -64,9 +67,9 @@ export function AdminTenantActions({ tenantId, currentPlan, isActive }: { tenant
         className="text-sm font-semibold border rounded-md px-3 py-1.5 outline-none focus:ring-2 focus:ring-blue-500 bg-white text-slate-900"
       >
         <option value="FREE">Free</option>
-        <option value="STARTER">Starter</option>
+        <option value="STARTER">Basic</option>
         <option value="PRO">Pro</option>
-        <option value="ENTERPRISE">Enterprise</option>
+        {currentPlan.toUpperCase() === "ENTERPRISE" && <option value="ENTERPRISE">Enterprise</option>}
       </select>
 
       <button 

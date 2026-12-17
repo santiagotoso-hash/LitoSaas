@@ -81,6 +81,11 @@ export const authOptions: NextAuthOptions = {
           throw new Error(GENERIC_ERROR);
         }
 
+        // Só depois de validar a senha, para não revelar o estado da loja.
+        if (!user.tenant.isActive && user.role !== "SUPERADMIN") {
+          throw new Error("Loja bloqueada. Entre em contato com o suporte.");
+        }
+
         // Login bem-sucedido: zera o contador para esse IP, senão um
         // usuário legítimo que errou 9x e acertou na 10x leva timeout
         // por ter "queimado" o slot.
@@ -145,16 +150,26 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.tenantId = user.tenantId;
         token.role = user.role;
-      } else if (token.id && !token.tenantId) {
-        // Buscar dados do usuário se não estiverem no token
+      } else if (token.id) {
+        // Reconsulta a cada leitura da sessão: um bloqueio feito no painel
+        // precisa valer também para quem já está logado.
         const dbUser = await prisma.user.findUnique({
           where: { id: token.id },
-          select: { tenantId: true, role: true },
+          select: {
+            tenantId: true,
+            role: true,
+            isActive: true,
+            tenant: { select: { isActive: true } },
+          },
         });
         if (dbUser) {
           token.tenantId = dbUser.tenantId;
           token.role = dbUser.role;
         }
+        token.blocked =
+          !dbUser ||
+          !dbUser.isActive ||
+          (!dbUser.tenant.isActive && dbUser.role !== "SUPERADMIN");
       }
       return token;
     },
@@ -162,8 +177,9 @@ export const authOptions: NextAuthOptions = {
     async session({ session, token }) {
       if (token && session.user) {
         session.user.id = token.id;
-        session.user.tenantId = token.tenantId;
+        session.user.tenantId = token.blocked ? "" : token.tenantId;
         session.user.role = token.role;
+        session.user.blocked = token.blocked ?? false;
       }
       return session;
     },

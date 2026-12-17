@@ -1,6 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
+import { WHATSAPP_URL } from "@/lib/contact";
 import {
-  Zap,
   Package,
   TrendingUp,
   BarChart2,
@@ -59,7 +60,7 @@ const BENEFITS = [
 const HOW_IT_WORKS = [
   { step: "01", title: "Cadastre seus produtos", desc: "Adicione nome, custo, preço de venda e quantidade em estoque." },
   { step: "02", title: "Registre suas vendas", desc: "Selecione os produtos vendidos. O sistema desconta do estoque automaticamente." },
-  { step: "03", title: "Veja seu lucro em tempo real", desc: "Acompanhe o lucro por produto, por mês e por canal de venda." },
+  { step: "03", title: "Veja seu lucro em tempo real", desc: "Acompanhe o lucro por produto, por mês e por forma de pagamento." },
 ];
 
 export default function LandingPage() {
@@ -69,7 +70,7 @@ export default function LandingPage() {
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-white/5 bg-[#0a0f1e]/80 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-lg">
-            <Zap className="w-5 h-5 text-blue-400" />
+            <Image src="/logo.png" alt="" width={28} height={28} className="w-7 h-7" />
             LitoSaas
           </div>
           <div className="hidden md:flex items-center gap-6 text-sm text-slate-400">
@@ -271,12 +272,12 @@ export default function LandingPage() {
       {/* ─── FOOTER ─────────────────────────────────── */}
       <footer className="border-t border-white/5 py-10 px-6">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 font-bold text-slate-400">
-            <Zap className="w-4 h-4 text-blue-400" />
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" title="Fale conosco no WhatsApp" className="flex items-center gap-2 font-bold text-slate-400 hover:text-white transition-colors">
+            <Image src="/logo.png" alt="" width={24} height={24} className="w-6 h-6" />
             LitoSaas
-          </div>
+          </a>
           <p className="text-slate-600 text-sm">
-            © {new Date().getFullYear()} LitoSaas · Controle de estoque para vendedores
+            © {new Date().getFullYear()} LitoCode · Sistemas e apps sob medida
           </p>
           <div className="flex gap-4 text-sm text-slate-500">
             <Link href="/login" className="hover:text-white transition-colors">Entrar</Link>

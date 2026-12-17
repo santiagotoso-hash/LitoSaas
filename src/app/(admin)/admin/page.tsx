@@ -33,7 +33,7 @@ export default async function AdminDashboardPage() {
               {formatCurrency(metrics.revenue.mrr)}
             </div>
             <p className="text-xs font-bold text-green-600 mt-2 bg-green-50 px-2 py-0.5 rounded-full inline-block group-hover:bg-white/10 group-hover:text-green-300 transition-all">
-              +12.5% vs mês anterior
+              {metrics.tenants.newLast30Days} loja(s) nova(s) em 30 dias
             </p>
           </CardContent>
         </Card>
@@ -42,7 +42,7 @@ export default async function AdminDashboardPage() {
         <Card className="group relative overflow-hidden border-none shadow-2xl shadow-blue-100/40 rounded-3xl transition-all duration-300 hover:-translate-y-2 hover:shadow-blue-200/50 hover:bg-blue-600">
           <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full -mr-16 -mt-16 transition-all duration-500 group-hover:scale-[2.5] group-hover:bg-white/5" />
           <CardHeader className="flex flex-row items-center justify-between pb-2 relative z-10">
-            <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-500 group-hover:text-blue-100 transition-colors">Lojas Ativas</CardTitle>
+            <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-500 group-hover:text-blue-100 transition-colors">Assinaturas ativas</CardTitle>
             <div className="p-2 rounded-xl bg-blue-50 text-blue-600 group-hover:bg-white/20 group-hover:text-white transition-all">
               <UsersIcon className="h-5 w-5" />
             </div>

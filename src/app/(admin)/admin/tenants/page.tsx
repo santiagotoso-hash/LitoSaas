@@ -1,17 +1,25 @@
 import { AdminService } from "@/services/admin.service";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { getPlanLimits } from "@/lib/plans";
+
+function usageLabel(current: number, limit: number | null) {
+  return `${current} / ${limit === null ? "∞" : limit}`;
+}
 
 export default async function AdminTenantsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }) {
   const params = await searchParams;
-  const page = parseInt(params.page || "1", 10);
+  const page = Math.max(parseInt(params.page || "1", 10) || 1, 1);
+  const q = params.q?.trim() || undefined;
+  const pageHref = (n: number) =>
+    `/admin/tenants?${new URLSearchParams({ page: String(n), ...(q ? { q } : {}) })}`;
   const limit = 20;
 
-  const { tenants, total } = await AdminService.getTenantsList(page, limit);
+  const { tenants, total } = await AdminService.getTenantsList(page, limit, q);
   const totalPages = Math.ceil(total / limit);
 
   return (
@@ -33,43 +41,72 @@ export default async function AdminTenantsPage({
         </div>
       </div>
 
+      <form action="/admin/tenants" className="flex gap-2">
+        <input
+          name="q"
+          defaultValue={q}
+          placeholder="Buscar por loja ou email..."
+          className="flex-1 max-w-md px-4 py-2.5 text-sm bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+        <button className="px-5 py-2.5 text-sm font-semibold bg-indigo-600 text-white rounded-xl hover:bg-indigo-700">
+          Buscar
+        </button>
+        {q && (
+          <Link href="/admin/tenants" className="px-4 py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-800">
+            Limpar
+          </Link>
+        )}
+      </form>
+
       <div className="bg-white/80 backdrop-blur-xl rounded-[2.5rem] shadow-2xl shadow-slate-200/40 border border-white/50 overflow-hidden overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-slate-50/50 border-b border-slate-100">
-              <th className="px-8 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Nome / Loja</th>
-              <th className="px-8 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Plano Atual</th>
-              <th className="px-8 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Status</th>
-              <th className="px-8 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Data Cadastro</th>
-              <th className="px-8 py-6 text-right pr-12 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Ação</th>
+              <th className="px-4 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Nome / Loja</th>
+              <th className="px-4 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Plano Atual</th>
+              <th className="px-4 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Produtos</th>
+              <th className="px-4 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Vendas no mês</th>
+              <th className="px-4 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Status</th>
+              <th className="px-4 py-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Data Cadastro</th>
+              <th className="px-4 py-6 text-right pr-6 text-xs font-black uppercase tracking-[0.2em] text-slate-400">Ação</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100/50">
-            {tenants.map((tenant) => (
+            {tenants.map((tenant) => {
+              const sub = tenant.subscription;
+              const dbPlan = !sub || sub.status === "CANCELED" ? "FREE" : sub.plan;
+              const plan = getPlanLimits(dbPlan);
+              return (
               <tr key={tenant.id} className="group hover:bg-slate-50/80 transition-all duration-300">
-                <td className="px-8 py-6">
+                <td className="px-4 py-6">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-indigo-200/50 group-hover:scale-110 transition-transform">
                       {tenant.name.substring(0, 1).toUpperCase()}
                     </div>
                     <div>
                       <div className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors uppercase tracking-tight">{tenant.name}</div>
-                      <div className="text-xs font-medium text-slate-400 lowercase italic">{tenant.slug}</div>
+                      <div className="text-xs font-medium text-slate-500">{tenant.users[0]?.email ?? tenant.slug}</div>
                     </div>
                   </div>
                 </td>
-                <td className="px-8 py-6">
+                <td className="px-4 py-6">
                   <Badge 
-                    variant={tenant.plan === 'FREE' ? 'outline' : 'default'} 
+                    variant={dbPlan === 'FREE' ? 'outline' : 'default'} 
                     className={`font-black text-[10px] tracking-widest px-3 py-1 rounded-full uppercase ${
-                        tenant.plan === 'PRO' ? 'bg-violet-600 text-white shadow-lg shadow-violet-200' : 
-                        tenant.plan === 'ENTERPRISE' ? 'bg-indigo-900 text-white shadow-lg shadow-indigo-300' : ''
+                        dbPlan === 'PRO' ? 'bg-violet-600 text-white shadow-lg shadow-violet-200' : 
+                        dbPlan === 'ENTERPRISE' ? 'bg-indigo-900 text-white shadow-lg shadow-indigo-300' : ''
                     }`}
                   >
-                    {tenant.plan}
+                    {plan.name}
                   </Badge>
                 </td>
-                <td className="px-8 py-6">
+                <td className="px-4 py-6 text-sm font-bold text-slate-600 whitespace-nowrap">
+                  {usageLabel(tenant._count.products, plan.maxProducts)}
+                </td>
+                <td className="px-4 py-6 text-sm font-bold text-slate-600 whitespace-nowrap">
+                  {usageLabel(tenant._count.sales, plan.maxSalesPerMonth)}
+                </td>
+                <td className="px-4 py-6">
                   <div className="flex items-center gap-2">
                     <div className={`w-2 h-2 rounded-full ${tenant.isActive ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500'}`} />
                     <span className={`text-xs font-bold ${tenant.isActive ? 'text-green-600' : 'text-red-600 font-black'}`}>
@@ -77,10 +114,10 @@ export default async function AdminTenantsPage({
                     </span>
                   </div>
                 </td>
-                <td className="px-8 py-6 text-sm font-bold text-slate-500">
+                <td className="px-4 py-6 text-sm font-bold text-slate-500">
                   {new Date(tenant.createdAt).toLocaleDateString('pt-BR')}
                 </td>
-                <td className="px-8 py-6 text-right pr-12">
+                <td className="px-4 py-6 text-right pr-6">
                   <Link 
                     href={`/admin/tenants/${tenant.id}`}
                     className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-5 py-2.5 rounded-2xl transition-all hover:scale-105 active:scale-95 shadow-sm"
@@ -89,13 +126,14 @@ export default async function AdminTenantsPage({
                   </Link>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
         
         {tenants.length === 0 && (
           <div className="py-20 text-center">
-            <p className="text-slate-400 font-bold italic">Nenhum tenant cadastrado ainda.</p>
+            <p className="text-slate-400 font-bold italic">{q ? "Nenhuma loja encontrada." : "Nenhuma loja cadastrada ainda."}</p>
           </div>
         )}
       </div>
@@ -105,13 +143,13 @@ export default async function AdminTenantsPage({
          {totalPages > 1 && (
            <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-lg border border-slate-100">
               {page > 1 && (
-                <Link href={`/admin/tenants?page=${page - 1}`} className="text-xs font-bold text-indigo-600 hover:underline">Anterior</Link>
+                <Link href={pageHref(page - 1)} className="text-xs font-bold text-indigo-600 hover:underline">Anterior</Link>
               )}
               <span className="text-xs font-bold text-slate-500 uppercase tracking-widest px-4 border-x border-slate-100">
                 Página {page} de {totalPages}
               </span>
               {page < totalPages && (
-                <Link href={`/admin/tenants?page=${page + 1}`} className="text-xs font-bold text-indigo-600 hover:underline">Próxima</Link>
+                <Link href={pageHref(page + 1)} className="text-xs font-bold text-indigo-600 hover:underline">Próxima</Link>
               )}
            </div>
          )}

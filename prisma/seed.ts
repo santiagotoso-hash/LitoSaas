@@ -13,6 +13,7 @@ async function main() {
   await prisma.stockEntry.deleteMany();
   await prisma.saleItem.deleteMany();
   await prisma.sale.deleteMany();
+  await prisma.customer.deleteMany();
   await prisma.product.deleteMany();
   await prisma.category.deleteMany();
   await prisma.integrationConfig.deleteMany();
@@ -107,31 +108,31 @@ async function main() {
   // ─── 6. Vendas simuladas ──────────────────────────────────
   const salesData = [
     {
-      channel: "MANUAL" as const,
+      paymentMethod: "PIX" as const,
       customerName: "Ana Paula Ferreira",
       items: [{ product: prod1, qty: 5 }, { product: prod4, qty: 3 }],
       daysAgo: 25,
     },
     {
-      channel: "MANUAL" as const,
+      paymentMethod: "DINHEIRO" as const,
       customerName: "Carlos Eduardo Lima",
       items: [{ product: prod2, qty: 10 }],
       daysAgo: 18,
     },
     {
-      channel: "MANUAL" as const,
+      paymentMethod: "CREDITO" as const,
       customerName: "Beatriz Souza",
       items: [{ product: products[8], qty: 1 }, { product: products[6], qty: 2 }],
       daysAgo: 10,
     },
     {
-      channel: "MANUAL" as const,
+      paymentMethod: "DEBITO" as const,
       customerName: "Roberto Dias",
       items: [{ product: products[5], qty: 8 }, { product: products[7], qty: 4 }],
       daysAgo: 5,
     },
     {
-      channel: "MANUAL" as const,
+      paymentMethod: "PIX" as const,
       customerName: "Juliana Costa",
       items: [{ product: products[9], qty: 1 }],
       daysAgo: 1,
@@ -161,7 +162,7 @@ async function main() {
     const sale = await prisma.sale.create({
       data: {
         tenantId: tenant.id, userId: user.id,
-        channel: saleData.channel,
+        paymentMethod: saleData.paymentMethod,
         customerName: saleData.customerName,
         subtotal, discount: 0, shippingCost: 0,
         totalAmount: subtotal, totalCost,

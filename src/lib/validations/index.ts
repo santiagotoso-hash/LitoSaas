@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PAYMENT_METHODS } from "@/lib/payment-methods";
 
 /**
  * Senha mínima do LitoSaas:
@@ -36,11 +37,12 @@ export const saleItemSchema = z.object({
 
 export const saleSchema = z.object({
   items: z.array(saleItemSchema).min(1, "A venda deve ter pelo menos um item"),
+  customerId: z.string().optional(),
   customerName: z.string().optional(),
   customerEmail: z.string().email().optional().or(z.literal("")),
   discount: z.number().min(0).default(0),
   shippingCost: z.number().min(0).default(0),
-  channel: z.enum(["MANUAL", "ELO7", "MAGALU", "MERCADO_LIVRE", "AMAZON", "OTHER"]).default("MANUAL"),
+  paymentMethod: z.enum(PAYMENT_METHODS),
   status: z.enum(["PENDING", "PAID", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"]).default("PAID"),
   notes: z.string().optional(),
   saleDate: z.date().optional(),

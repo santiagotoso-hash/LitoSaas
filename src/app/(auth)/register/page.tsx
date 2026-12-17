@@ -1,10 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Zap, Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2, Eye, EyeOff } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -53,9 +54,7 @@ export default function RegisterPage() {
     <div className="w-full max-w-md">
       <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-800 rounded-2xl shadow-xl p-8 animate-fade-in">
         <div className="flex items-center gap-2 justify-center mb-8">
-          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-            <Zap className="w-6 h-6 text-white" />
-          </div>
+          <Image src="/logo.png" alt="" width={40} height={40} className="w-10 h-10" />
           <span className="text-2xl font-bold text-slate-900 dark:text-white">LitoSaas</span>
         </div>
 

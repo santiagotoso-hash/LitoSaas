@@ -5,6 +5,7 @@ import { SaleService } from "@/services/sale.service";
 import { requireTenant } from "@/lib/tenant";
 import { handleApiError, requireCan } from "@/lib/guards";
 import { z } from "zod";
+import { PAYMENT_METHODS } from "@/lib/payment-methods";
 
 const saleItemSchema = z.object({
   productId: z.string().min(1),
@@ -13,8 +14,9 @@ const saleItemSchema = z.object({
 });
 
 const createSaleSchema = z.object({
-  channel: z.enum(["MANUAL", "ELO7", "MAGALU", "MERCADO_LIVRE", "AMAZON", "OTHER"]).optional(),
+  paymentMethod: z.enum(PAYMENT_METHODS, { message: "Informe a forma de pagamento" }),
   externalOrderId: z.string().optional(),
+  customerId: z.string().min(1).optional(),
   customerName: z.string().optional(),
   customerEmail: z.string().email().optional(),
   items: z.array(saleItemSchema).min(1, "Informe pelo menos um item"),
@@ -35,7 +37,7 @@ export async function GET(req: NextRequest) {
     const result = await SaleService.getSales(tenantId, {
       page: parseInt(searchParams.get("page") ?? "1"),
       limit: parseInt(searchParams.get("limit") ?? "20"),
-      channel: searchParams.get("channel") ?? undefined,
+      paymentMethod: searchParams.get("paymentMethod") ?? undefined,
       status: searchParams.get("status") ?? undefined,
       from: searchParams.get("from") ? new Date(searchParams.get("from")!) : undefined,
       to: searchParams.get("to") ? new Date(searchParams.get("to")!) : undefined,

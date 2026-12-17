@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Tailwind v4 não lê o tailwind.config.ts automaticamente: sem isto,
+   bg-background e bg-card não existem e os modais ficam transparentes. */
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-card: hsl(var(--card));
+}
+
 @layer base {
   :root {
     --background: 0 0% 100%;

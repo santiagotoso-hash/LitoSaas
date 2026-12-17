@@ -27,6 +27,14 @@ export async function POST(req: NextRequest) {
 
     // Como é manual, ele pula pro success url ou simulamos
     if (provider.provider === "manual") {
+      // Sem gateway não há pagamento: só o superadmin ativa plano.
+      if (user?.role !== "SUPERADMIN") {
+        throw new AppError(
+          "Para mudar de plano, entre em contato com a nossa equipe.",
+          403,
+          ErrorCodes.FORBIDDEN
+        );
+      }
       const { SubscriptionService } = await import("@/services/subscription.service");
       await SubscriptionService.changePlan(tenantId, planName as PlanName, user?.id || "");
       return NextResponse.json({ success: true, url: successUrl });

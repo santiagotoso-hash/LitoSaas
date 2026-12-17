@@ -52,6 +52,13 @@ const PERMISSIONS: Record<string, Record<string, UserRole[]>> = {
     update: ["MEMBER", "ADMIN", "OWNER"],
     delete: ["ADMIN", "OWNER"],
   },
+  customer: {
+    read: ["VIEWER", "MEMBER", "ADMIN", "OWNER"],
+    create: ["MEMBER", "ADMIN", "OWNER"],
+    update: ["MEMBER", "ADMIN", "OWNER"],
+    delete: ["ADMIN", "OWNER"],
+    configure: ["ADMIN", "OWNER"], // renomear os campos personalizados
+  },
   sale: {
     read: ["VIEWER", "MEMBER", "ADMIN", "OWNER"],
     create: ["MEMBER", "ADMIN", "OWNER"],

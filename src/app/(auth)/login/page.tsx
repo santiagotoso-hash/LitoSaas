@@ -1,11 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { WHATSAPP_URL } from "@/lib/contact";
 import { toast } from "sonner";
-import { Zap, Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2, Eye, EyeOff } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -40,9 +42,7 @@ export default function LoginPage() {
       <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-800 rounded-2xl shadow-xl p-8 animate-fade-in">
         {/* Logo */}
         <div className="flex items-center gap-2 justify-center mb-8">
-          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-            <Zap className="w-6 h-6 text-white" />
-          </div>
+          <Image src="/logo.png" alt="" width={40} height={40} className="w-10 h-10" />
           <span className="text-2xl font-bold text-slate-900 dark:text-white">LitoSaas</span>
         </div>
 
@@ -125,6 +125,14 @@ export default function LoginPage() {
           </Link>
         </p>
       </div>
+
+      <footer className="flex items-center justify-center gap-2 mt-6 text-sm text-slate-600 dark:text-slate-400">
+        <span>Precisa de ajuda?</span>
+        <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white hover:underline underline-offset-4">
+          <Image src="/logo.png" alt="" width={24} height={24} className="w-6 h-6" />
+          Entre em contato
+        </a>
+      </footer>
     </div>
   );
 }

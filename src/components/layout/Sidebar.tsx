@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -11,6 +12,7 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   ShoppingCart,
+  Users,
   BarChart3,
   Bell,
   Settings,
@@ -28,6 +30,7 @@ const NAV_ITEMS = [
   { href: "/inventory/entries", label: "Entradas", icon: ArrowDownToLine },
   { href: "/inventory/exits", label: "Saídas", icon: ArrowUpFromLine },
   { href: "/sales", label: "Vendas", icon: ShoppingCart },
+  { href: "/customers", label: "Clientes", icon: Users },
   { href: "/reports", label: "Relatórios", icon: BarChart3 },
   { href: "/notifications", label: "Notificações", icon: Bell },
   { href: "/settings", label: "Configurações", icon: Settings },
@@ -70,7 +73,7 @@ export function Sidebar() {
       {/* Logo */}
       <div className="flex items-center h-16 px-4 border-b border-border">
         <div className="flex items-center gap-2 text-primary">
-          <Zap className="w-7 h-7 shrink-0" />
+          <Image src="/logo.png" alt="" width={32} height={32} className="w-8 h-8 shrink-0" />
           {!collapsed && (
             <span className="text-xl font-bold tracking-tight animate-fade-in">
               LitoSaas

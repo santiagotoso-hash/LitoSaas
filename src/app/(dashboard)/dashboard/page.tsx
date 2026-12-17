@@ -22,18 +22,20 @@ export default async function DashboardPage() {
     inventoryStats,
     productData,
     chartData,
-    channelData,
+    paymentData,
     recentSales,
     lowStockProducts,
     recentNotifications,
     profitRanking,
     staleProducts,
+    stockEntryCount,
+    totalSales,
   ] = await Promise.all([
     SaleService.getSalesStats(tenantId),
     InventoryService.getStats(tenantId),
     prisma.product.count({ where: { tenantId, deletedAt: null, status: "ACTIVE" } }),
     SaleService.getRevenueChartData(tenantId),
-    SaleService.getChannelDistribution(tenantId),
+    SaleService.getPaymentMethodDistribution(tenantId),
     SaleService.getSales(tenantId, { limit: 10, page: 1 }),
     prisma.product.findMany({
       where: { tenantId, deletedAt: null, status: "ACTIVE", stockQuantity: { lte: 5, gt: 0 } },
@@ -44,6 +46,8 @@ export default async function DashboardPage() {
     NotificationService.getNotifications(tenantId, { unreadOnly: true, limit: 5 }),
     InsightsService.getProfitRanking(tenantId),
     InsightsService.getStaleProducts(tenantId),
+    prisma.stockEntry.count({ where: { tenantId } }),
+    prisma.sale.count({ where: { tenantId } }),
   ]);
 
   return (
@@ -52,12 +56,14 @@ export default async function DashboardPage() {
       inventoryStats={inventoryStats}
       totalProducts={productData}
       chartData={chartData}
-      channelData={channelData}
+      paymentData={paymentData}
       recentSales={recentSales.sales}
       lowStockProducts={lowStockProducts}
       recentNotifications={recentNotifications.notifications}
       profitRanking={profitRanking}
       staleProducts={staleProducts}
+      stockEntryCount={stockEntryCount}
+      totalSales={totalSales}
     />
   );
 }

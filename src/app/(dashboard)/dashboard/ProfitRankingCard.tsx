@@ -92,7 +92,7 @@ function RankRow({
   return (
     <li>
       <Link
-        href={`/products/${item.productId}`}
+        href="/products"
         className="flex items-center gap-3 py-3 group hover:bg-muted/30 -mx-2 px-2 rounded-md transition-colors"
       >
         <span className="w-5 text-xs font-bold text-muted-foreground tabular-nums">

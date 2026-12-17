@@ -49,6 +49,15 @@ export class SaleService {
           }
         }
 
+        // Cliente cadastrado: precisa ser do mesmo tenant. Nome e email são
+        // copiados para a venda, que continua legível se o cliente for excluído.
+        const customer = validated.customerId
+          ? await tx.customer.findFirst({ where: { id: validated.customerId, tenantId } })
+          : null;
+        if (validated.customerId && !customer) {
+          throw new AppError("Cliente não encontrado", 404, ErrorCodes.NOT_FOUND);
+        }
+
         // Calcular totais
         let subtotal = 0;
         type SaleItemRow = {
@@ -93,10 +102,11 @@ export class SaleService {
           data: {
             tenantId,
             userId,
-            channel: validated.channel,
+            paymentMethod: validated.paymentMethod,
             externalOrderId: validated.externalOrderId,
-            customerName: validated.customerName,
-            customerEmail: validated.customerEmail,
+            customerId: customer?.id,
+            customerName: customer?.name ?? validated.customerName,
+            customerEmail: customer ? customer.email : validated.customerEmail,
             subtotal,
             discount,
             shippingCost,
@@ -138,7 +148,7 @@ export class SaleService {
           entity: "Sale",
           entityId: newSale.id,
           details: {
-            channel: newSale.channel,
+            paymentMethod: newSale.paymentMethod,
             totalAmount: totalAmount,
             itemCount: data.items.length,
           },
@@ -168,7 +178,7 @@ export class SaleService {
       await NotificationService.createNewSaleNotification(tenantId, {
         id: sale.id,
         totalAmount: Number(sale.totalAmount),
-        channel: sale.channel,
+        paymentMethod: sale.paymentMethod,
         customerName: sale.customerName,
       });
 
@@ -192,18 +202,18 @@ export class SaleService {
     options?: {
       page?: number;
       limit?: number;
-      channel?: string;
+      paymentMethod?: string;
       status?: string;
       from?: Date;
       to?: Date;
       search?: string;
     }
   ) {
-    const { page = 1, limit = 20, channel, status, from, to, search } = options ?? {};
+    const { page = 1, limit = 20, paymentMethod, status, from, to, search } = options ?? {};
 
     const where: Prisma.SaleWhereInput = {
       tenantId,
-      ...(channel ? { channel: channel as never } : {}),
+      ...(paymentMethod ? { paymentMethod: paymentMethod as never } : {}),
       ...(status ? { status: status as never } : {}),
       ...(from || to
         ? {
@@ -265,6 +275,7 @@ export class SaleService {
     const sale = await prisma.sale.findFirst({
       where: { id, tenantId },
       include: {
+        customer: { select: { phone: true, email: true } },
         items: {
           include: {
             product: { select: { id: true, name: true, sku: true } },
@@ -376,9 +387,9 @@ export class SaleService {
     }));
   }
 
-  static async getChannelDistribution(tenantId: string) {
+  static async getPaymentMethodDistribution(tenantId: string) {
     const result = await prisma.sale.groupBy({
-      by: ["channel"],
+      by: ["paymentMethod"],
       where: {
         tenantId,
         status: { notIn: ["CANCELLED", "REFUNDED"] },
@@ -388,7 +399,7 @@ export class SaleService {
     });
 
     return result.map((r) => ({
-      channel: r.channel,
+      paymentMethod: r.paymentMethod,
       count: r._count,
       revenue: Number(r._sum.totalAmount ?? 0),
     }));

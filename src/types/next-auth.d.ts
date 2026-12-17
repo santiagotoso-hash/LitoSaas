@@ -8,6 +8,7 @@ declare module "next-auth" {
       id: string;
       tenantId: string;
       role: UserRole;
+      blocked?: boolean;
     } & DefaultSession["user"];
   }
 
@@ -23,5 +24,6 @@ declare module "next-auth/jwt" {
     id: string;
     tenantId: string;
     role: UserRole;
+    blocked?: boolean;
   }
 }

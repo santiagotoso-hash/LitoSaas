@@ -43,6 +43,7 @@ export default withAuth(
           "/api/auth",     // NextAuth handlers (signin/signout/csrf/...)
           "/api/webhooks", // Webhooks externos (Stripe, MP)
           "/pricing",
+          "/blocked",
         ];
         const isPublic =
           pathname === "/" ||

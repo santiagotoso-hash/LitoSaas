@@ -274,7 +274,7 @@ export class ProductService {
           type: "OUT_OF_STOCK",
           title: "Produto sem estoque",
           message: `O produto "${product.name}" (${product.sku}) está sem estoque.`,
-          link: `/products/${productId}`,
+          link: "/products",
           metadata: { productId, sku: product.sku },
         });
       }
@@ -293,7 +293,7 @@ export class ProductService {
           type: "LOW_STOCK",
           title: "Estoque baixo",
           message: `O produto "${product.name}" está com apenas ${product.stockQuantity} unidade(s) em estoque (mínimo: ${product.minStockLevel}).`,
-          link: `/products/${productId}`,
+          link: "/products",
           metadata: { productId, sku: product.sku, quantity: product.stockQuantity },
         });
       }

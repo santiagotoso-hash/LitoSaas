@@ -8,11 +8,11 @@ import {
   Category as PrismaCategory,
   ProductStatus,
   UserRole,
-  SaleChannel,
+  PaymentMethod,
   SaleStatus
 } from "@prisma/client";
 
-export type { UserRole, PlanName, SubscriptionStatus, ProductStatus, SaleChannel, SaleStatus } from "@prisma/client";
+export type { UserRole, PlanName, SubscriptionStatus, ProductStatus, PaymentMethod, SaleStatus } from "@prisma/client";
 
 export interface User extends PrismaUser {
   tenant?: Tenant;
@@ -56,8 +56,9 @@ export interface CreateProductInput {
 }
 
 export interface CreateSaleInput {
-  channel?: SaleChannel;
+  paymentMethod: PaymentMethod;
   externalOrderId?: string;
+  customerId?: string;
   customerName?: string;
   customerEmail?: string;
   items: Array<{
@@ -73,6 +74,7 @@ export interface CreateSaleInput {
 }
 
 export interface SaleWithItems extends Omit<PrismaSale, 'subtotal' | 'discount' | 'shippingCost' | 'totalAmount' | 'totalCost' | 'profit'> {
+  customer?: { phone: string | null; email: string | null } | null;
   items: Array<Omit<PrismaSaleItem, 'unitPrice' | 'unitCost' | 'totalPrice' | 'profit'> & { 
     product: { id: string; name: string; sku: string };
     unitPrice: number;
@@ -128,7 +130,7 @@ export interface StockEntryInput {
 export interface SaleReportFilters {
   from?: string;
   to?: string;
-  channel?: SaleChannel | string;
+  paymentMethod?: PaymentMethod | string;
   status?: SaleStatus | string;
 }
 

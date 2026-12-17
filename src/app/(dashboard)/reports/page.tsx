@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Download, FileText } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import * as XLSX from "xlsx";
+import { toast } from "sonner";
 
 async function fetchSalesReport(params: Record<string, string>) {
   const q = new URLSearchParams(params).toString();
@@ -37,6 +38,16 @@ export default function ReportsPage() {
     staleTime: 60_000,
   });
 
+  const { data: planData } = useQuery({
+    queryKey: ["plan-usage"],
+    queryFn: async () => {
+      const res = await fetch("/api/plan/usage");
+      if (!res.ok) throw new Error("Erro");
+      return res.json();
+    },
+    staleTime: 60_000,
+  });
+
   function exportCSV(data: Record<string, unknown>[], filename: string) {
     if (!data.length) return;
     const csv = [Object.keys(data[0]).join(","), ...data.map((r) => Object.values(r).join(","))].join("\n");
@@ -47,6 +58,10 @@ export default function ReportsPage() {
   }
 
   function exportExcel(data: Record<string, unknown>[], filename: string) {
+    if (planData?.data?.plan?.features?.excelExport !== true) {
+      toast.error("A exportação para Excel está disponível nos planos Basic e Pro.");
+      return;
+    }
     if (!data.length) return;
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();

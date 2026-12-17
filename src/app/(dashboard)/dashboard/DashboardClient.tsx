@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { paymentMethodLabel } from "@/lib/payment-methods";
 import { formatCurrency, formatDate, formatRelativeTime } from "@/lib/utils";
 import {
   Package, TrendingUp, TrendingDown, AlertTriangle,
@@ -19,7 +20,7 @@ const RevenueChart = dynamic(() => import("./RevenueChart"), {
   loading: () => <div className="h-[240px] w-100% bg-muted/20 animate-pulse rounded-lg flex items-center justify-center text-xs text-muted-foreground">Carregando gráfico...</div>
 });
 
-const ChannelPieChart = dynamic(() => import("./ChannelPieChart"), { 
+const PaymentPieChart = dynamic(() => import("./PaymentPieChart"), { 
   ssr: false,
   loading: () => <div className="h-[240px] w-100% bg-muted/20 animate-pulse rounded-lg flex items-center justify-center text-xs text-muted-foreground">Carregando gráfico...</div>
 });
@@ -98,10 +99,10 @@ interface Props {
   totalProducts: number;
   totalSales?: number;
   chartData: { date: string; revenue: number; profit: number }[];
-  channelData: { channel: string; count: number; revenue: number }[];
+  paymentData: { paymentMethod: string | null; count: number; revenue: number }[];
   recentSales: {
     id: string;
-    channel: string;
+    paymentMethod: string | null;
     customerName: string | null;
     totalAmount: number;
     status: string;
@@ -116,7 +117,7 @@ interface Props {
 }
 
 export function DashboardClient({
-  salesStats, inventoryStats, totalProducts, chartData, channelData,
+  salesStats, inventoryStats, totalProducts, chartData, paymentData,
   recentSales, lowStockProducts, recentNotifications,
   stockEntryCount = 0, totalSales = 0,
   profitRanking, staleProducts,
@@ -125,10 +126,10 @@ export function DashboardClient({
 
   const stats = [
     { title: "Produtos Ativos", value: totalProducts, icon: Package, color: "indigo", subtitle: "no catálogo", href: "/products?status=ACTIVE" },
-    { title: "Total em Estoque", value: `${inventoryStats.totalUnits} un`, icon: BarChart3, color: "indigo", subtitle: "unidades totais", href: "/inventory" },
+    { title: "Total em Estoque", value: `${inventoryStats.totalUnits} un`, icon: BarChart3, color: "indigo", subtitle: "unidades totais", href: "/inventory/entries" },
     { title: "Estoque Baixo", value: inventoryStats.lowStockCount, icon: AlertTriangle, color: "amber", subtitle: "produtos abaixo do mínimo", href: "/products?lowStock=true" },
-    { title: "Receita do Mês", value: formatCurrency(salesStats.monthlyRevenue), icon: DollarSign, color: "green", trend: salesStats.revenueChange, subtitle: "vs mês anterior", href: "/reports/sales?period=month" },
-    { title: "Lucro do Mês", value: formatCurrency(salesStats.monthlyProfit), icon: TrendingUp, color: "green", trend: salesStats.profitChange, subtitle: "vs mês anterior", href: "/reports/sales?period=month" },
+    { title: "Receita do Mês", value: formatCurrency(salesStats.monthlyRevenue), icon: DollarSign, color: "green", trend: salesStats.revenueChange, subtitle: "vs mês anterior", href: "/reports" },
+    { title: "Lucro do Mês", value: formatCurrency(salesStats.monthlyProfit), icon: TrendingUp, color: "green", trend: salesStats.profitChange, subtitle: "vs mês anterior", href: "/reports" },
     { title: "Vendas Hoje", value: salesStats.todaySales, icon: ShoppingCart, color: "indigo", subtitle: "pedidos no dia", href: "/sales?date=today" },
   ];
 
@@ -160,17 +161,17 @@ export function DashboardClient({
           <h2 className="text-sm font-semibold text-foreground mb-4">Receita dos últimos 30 dias</h2>
           <RevenueChart 
             data={chartData} 
-            onChartClick={(date) => router.push(`/reports/sales?date=${date}`)} 
+            onChartClick={() => router.push("/reports")} 
           />
         </div>
 
-        {/* Canal de vendas */}
+        {/* Formas de pagamento */}
         <div className="bg-card border border-border rounded-xl p-5">
-          <h2 className="text-sm font-semibold text-foreground mb-4">Por canal</h2>
-          {channelData.length > 0 ? (
-            <ChannelPieChart 
-              data={channelData} 
-              onPieClick={(channel) => router.push(`/sales?channel=${channel}`)} 
+          <h2 className="text-sm font-semibold text-foreground mb-4">Por forma de pagamento</h2>
+          {paymentData.length > 0 ? (
+            <PaymentPieChart 
+              data={paymentData} 
+              onPieClick={() => router.push("/sales")} 
             />
           ) : (
             <div className="flex items-center justify-center h-48 text-muted-foreground text-sm">Sem dados</div>
@@ -204,7 +205,7 @@ export function DashboardClient({
                     </div>
                     <div>
                       <p className="text-sm font-medium text-foreground">{sale.customerName ?? "Cliente"}</p>
-                      <p className="text-xs text-muted-foreground">{sale.channel} · {formatDate(new Date(sale.saleDate))}</p>
+                      <p className="text-xs text-muted-foreground">{paymentMethodLabel(sale.paymentMethod)} · {formatDate(new Date(sale.saleDate))}</p>
                     </div>
                   </div>
                   <span className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">{formatCurrency(sale.totalAmount)}</span>
@@ -231,7 +232,7 @@ export function DashboardClient({
                 lowStockProducts.map((p) => (
                   <div 
                     key={p.id} 
-                    onClick={() => router.push(`/products/${p.id}`)}
+                    onClick={() => router.push("/products")}
                     className="flex items-center justify-between cursor-pointer hover:bg-muted/30 p-1 rounded transition-colors group"
                   >
                     <div>

@@ -1,5 +1,6 @@
 import { type Session } from "next-auth";
 import prisma from "@/lib/db";
+import { AppError, ErrorCodes } from "@/lib/errors";
 
 export function getTenantId(session: Session): string {
   const user = session.user as { tenantId?: string };
@@ -11,6 +12,9 @@ export function getTenantId(session: Session): string {
 
 export function requireTenant(session: Session | null): string {
   if (!session?.user) throw new Error("UNAUTHORIZED");
+  if (session.user.blocked) {
+    throw new AppError("Loja bloqueada. Entre em contato com o suporte.", 403, ErrorCodes.FORBIDDEN);
+  }
   const tenantId = (session.user as { tenantId?: string }).tenantId;
   if (!tenantId) throw new Error("TENANT_NOT_FOUND");
   return tenantId;

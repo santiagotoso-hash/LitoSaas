@@ -89,7 +89,7 @@ function StaleRow({ item }: { item: StaleProduct }) {
   return (
     <li>
       <Link
-        href={`/products/${item.productId}`}
+        href="/products"
         className="flex items-start gap-3 py-3 group hover:bg-muted/30 -mx-2 px-2 rounded-md transition-colors"
       >
         <Icon className={`w-4 h-4 mt-0.5 ${meta.tone} shrink-0`} />
@@ -130,7 +130,7 @@ function EmptyState() {
             Registrar venda
           </Link>
           <Link
-            href="/products/new"
+            href="/products"
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-border text-xs font-bold hover:bg-muted"
           >
             Cadastrar produto

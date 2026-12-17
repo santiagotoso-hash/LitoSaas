@@ -6,6 +6,7 @@ import { AdminService } from "@/services/admin.service";
 import { logger } from "@/lib/logger";
 import type { SessionUser } from "@/types";
 import { PlanName } from "@prisma/client";
+import { PLAN_DETAILS } from "@/constants/plans";
 import { z } from "zod";
 
 const patchSchema = z.object({
@@ -56,16 +57,28 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         data: { plan: planUpper },
       });
 
-      const subscription = await prisma.subscription.findUnique({
-        where: { tenantId },
-      });
+      const priceMonthly = PLAN_DETAILS[planUpper].priceMonthly;
+      const periodEnd = new Date();
+      periodEnd.setMonth(periodEnd.getMonth() + 1);
 
-      if (subscription) {
-        await prisma.subscription.update({
-          where: { tenantId },
-          data: { plan: planUpper },
-        });
-      }
+      await prisma.subscription.upsert({
+        where: { tenantId },
+        create: {
+          tenantId,
+          plan: planUpper,
+          status: "ACTIVE",
+          priceMonthly,
+          currentPeriodEnd: periodEnd,
+        },
+        update: {
+          plan: planUpper,
+          status: "ACTIVE",
+          priceMonthly,
+          currentPeriodEnd: periodEnd,
+          canceledAt: null,
+          cancelReason: null,
+        },
+      });
 
       await prisma.billingEvent.create({
         data: {

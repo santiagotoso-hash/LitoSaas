@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
 import { AdminTenantActions } from "./AdminTenantActions";
+import { getPlanLimits } from "@/lib/plans";
 
 export default async function TenantDetailsPage({
   params,
@@ -14,6 +15,8 @@ export default async function TenantDetailsPage({
   const { id } = await params;
   const tenant = await AdminService.getTenantDetail(id);
   if (!tenant) return notFound();
+  const sub = tenant.subscription;
+  const dbPlan = !sub || sub.status === "CANCELED" ? "FREE" : sub.plan;
 
   return (
     <div className="space-y-10 animate-in fade-in duration-1000">
@@ -33,7 +36,7 @@ export default async function TenantDetailsPage({
            <AdminTenantActions 
               tenantId={tenant.id} 
               isActive={tenant.isActive} 
-              currentPlan={tenant.plan} 
+              currentPlan={dbPlan} 
             />
         </div>
       </div>
@@ -43,7 +46,7 @@ export default async function TenantDetailsPage({
           <Card className="border-none shadow-2xl shadow-slate-200/40 rounded-[2rem] overflow-hidden bg-white/90 backdrop-blur-sm">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-6 px-8 flex flex-row items-center justify-between">
               <CardTitle className="text-xl font-extrabold text-slate-900 tracking-tight">Configuração de Assinatura</CardTitle>
-              <Badge variant="outline" className="font-black text-[10px] tracking-[0.2em]">{tenant.plan}</Badge>
+              <Badge variant="outline" className="font-black text-[10px] tracking-[0.2em]">{getPlanLimits(dbPlan).name}</Badge>
             </CardHeader>
             <CardContent className="p-8">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
