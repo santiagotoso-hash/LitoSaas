@@ -1,7 +1,8 @@
 import { AdminService } from "@/services/admin.service";
 import Link from "next/link";
 import { getPaymentsDue } from "@/lib/plans/payments-due";
-import { describePayment, formatDay, toDay, PAYMENT_COLORS } from "@/lib/plans/paid-until";
+import { chargeMessage, describePayment, formatDay, toDay, PAYMENT_COLORS } from "@/lib/plans/paid-until";
+import { WhatsAppButton } from "@/components/admin/WhatsAppButton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/utils";
 import { BanknotesIcon, UsersIcon, ShoppingBagIcon, Square3Stack3DIcon } from '@heroicons/react/24/outline'; // Assuming these icons are from heroicons
@@ -38,6 +39,9 @@ export default async function AdminDashboardPage() {
                     <p className={`text-sm font-bold ${PAYMENT_COLORS[item.status.kind]}`}>{describePayment(item.status)}</p>
                     <p className="text-xs text-slate-500">pago até {formatDay(toDay(item.paidUntil))}</p>
                   </div>
+                  {item.phone && (
+                    <WhatsAppButton phone={item.phone} label="Cobrar no WhatsApp" message={chargeMessage(item.name, toDay(item.paidUntil), item.status)} />
+                  )}
                   <Link href={`/admin/tenants/${item.tenantId}`} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
                     Abrir
                   </Link>

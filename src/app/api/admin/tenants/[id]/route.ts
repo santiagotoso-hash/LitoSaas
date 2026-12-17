@@ -9,6 +9,7 @@ import { PlanName } from "@prisma/client";
 import { PLAN_DETAILS } from "@/constants/plans";
 import { addDays } from "@/lib/plans/access";
 import { addMonth, fromDay, isValidDay, toDay } from "@/lib/plans/paid-until";
+import { normalizePhone } from "@/lib/phone";
 import { getTenantAccess } from "@/lib/plans/tenant-access";
 import { z } from "zod";
 
@@ -20,6 +21,7 @@ const patchSchema = z.object({
   paidUntil: z.string().refine(isValidDay, "Data inválida").optional(),
   /** Registra um mês pago. Recebe a data que o admin estava vendo. */
   registerPayment: z.object({ expected: z.string() }).optional(),
+  phone: z.string().optional(),
 });
 
 /**
@@ -50,6 +52,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     const { plan, isActive, extendTrialDays, paidUntil, registerPayment } = parsed.data;
     const adminUserId = user.id;
+
+    if (parsed.data.phone !== undefined) {
+      const phone = normalizePhone(parsed.data.phone);
+      if (!phone) {
+        return NextResponse.json({ error: "WhatsApp inválido. Informe o DDD e o número." }, { status: 400 });
+      }
+      await prisma.tenant.update({ where: { id: tenantId }, data: { phone } });
+    }
 
     if (paidUntil || registerPayment) {
       const access = await getTenantAccess(tenantId);

@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Loader2, Eye, EyeOff } from "lucide-react";
+import { normalizePhone } from "@/lib/phone";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [formData, setFormData] = useState({ name: "", email: "", password: "", confirmPassword: "" });
+  const [formData, setFormData] = useState({ name: "", email: "", phone: "", password: "", confirmPassword: "" });
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -19,6 +20,10 @@ export default function RegisterPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!normalizePhone(formData.phone)) {
+      toast.error("WhatsApp inválido. Informe o DDD e o número.");
+      return;
+    }
     if (formData.password !== formData.confirmPassword) {
       toast.error("As senhas não coincidem");
       return;
@@ -37,7 +42,7 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: formData.name, email: formData.email, password: formData.password }),
+        body: JSON.stringify({ name: formData.name, email: formData.email, phone: formData.phone, password: formData.password }),
       });
       const data = await res.json();
       if (!data.success) throw new Error(data.error);
@@ -92,6 +97,25 @@ export default function RegisterPage() {
               required
               className={inputClass}
             />
+          </div>
+
+          <div>
+            <label htmlFor="phone" className="block text-sm font-bold text-gray-700 dark:text-slate-300 mb-1.5">
+              WhatsApp
+            </label>
+            <div className="relative">
+              <Image src="/whatsapp.png" alt="" width={24} height={24} className="absolute left-2.5 top-1/2 -translate-y-1/2 w-6 h-6 pointer-events-none" />
+              <input
+                id="phone"
+                type="tel"
+                autoComplete="tel"
+                value={formData.phone}
+                onChange={(e) => setFormData((prev) => ({ ...prev, phone: e.target.value }))}
+                placeholder="(71) 99999-9999"
+                required
+                className={`${inputClass} !pl-11`}
+              />
+            </div>
           </div>
 
           <div>

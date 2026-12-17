@@ -6,12 +6,21 @@ import { slugify } from "@/lib/utils";
 import { SubscriptionService } from "@/services/subscription.service";
 import { passwordSchema } from "@/lib/validations";
 import { applyRateLimit } from "@/lib/rate-limit";
+import { normalizePhone } from "@/lib/phone";
 import { z } from "zod";
 
 const registerSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
   email: z.string().email("Email inválido"),
   password: passwordSchema,
+  phone: z.string({ error: "WhatsApp é obrigatório" }).transform((value, ctx) => {
+    const phone = normalizePhone(value);
+    if (!phone) {
+      ctx.addIssue({ code: "custom", message: "WhatsApp inválido. Informe o DDD e o número." });
+      return z.NEVER;
+    }
+    return phone;
+  }),
 });
 
 export async function POST(req: NextRequest) {
@@ -29,7 +38,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { name, email, password } = parsed.data;
+    const { name, email, password, phone } = parsed.data;
 
     // Resposta genérica que não vaza se o email já existe.
     // Evita enumeração de usuários: o atacante não consegue
@@ -59,7 +68,7 @@ export async function POST(req: NextRequest) {
     // Criar tenant + usuário atomicamente
     const { tenant } = await prisma.$transaction(async (tx) => {
       const tenant = await tx.tenant.create({
-        data: { name, slug: tenantSlug },
+        data: { name, slug: tenantSlug, phone },
       });
       await tx.user.create({
         data: {

@@ -5,6 +5,7 @@ export interface PaymentDue {
   tenantId: string;
   name: string;
   email: string | null;
+  phone: string | null;
   paidUntil: Date;
   status: PaymentStatus;
 }
@@ -23,6 +24,7 @@ export async function getPaymentsDue(): Promise<PaymentDue[]> {
       tenant: {
         select: {
           name: true,
+          phone: true,
           users: { where: { role: "OWNER" }, select: { email: true }, take: 1 },
         },
       },
@@ -35,6 +37,7 @@ export async function getPaymentsDue(): Promise<PaymentDue[]> {
       tenantId: s.tenantId,
       name: s.tenant.name,
       email: s.tenant.users[0]?.email ?? null,
+      phone: s.tenant.phone,
       paidUntil: s.currentPeriodEnd,
       status: paymentStatus(s.currentPeriodEnd),
     }))

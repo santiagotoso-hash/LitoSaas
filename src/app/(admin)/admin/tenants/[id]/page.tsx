@@ -6,7 +6,8 @@ import { ptBR } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
 import { AdminTenantActions } from "./AdminTenantActions";
 import { PaidUntilCard } from "./PaidUntilCard";
-import { paymentStatus, toDay } from "@/lib/plans/paid-until";
+import { chargeMessage, paymentStatus, toDay } from "@/lib/plans/paid-until";
+import { ContactCard } from "./ContactCard";
 import { getPlanLimits } from "@/lib/plans";
 import { getTenantAccess } from "@/lib/plans/tenant-access";
 import type { Access } from "@/lib/plans/access";
@@ -27,6 +28,12 @@ export default async function TenantDetailsPage({
   if (!tenant) return notFound();
   const access = await getTenantAccess(tenant.id);
   const dbPlan = access.plan;
+  const payment = access.phase === "active" && tenant.subscription
+    ? paymentStatus(tenant.subscription.currentPeriodEnd)
+    : null;
+  const charge = payment && payment.kind !== "ok" && tenant.subscription
+    ? chargeMessage(tenant.name, toDay(tenant.subscription.currentPeriodEnd), payment)
+    : null;
 
   return (
     <div className="space-y-10 animate-in fade-in duration-1000">
@@ -50,6 +57,14 @@ export default async function TenantDetailsPage({
             />
         </div>
       </div>
+
+      <ContactCard
+        key={tenant.phone ?? "sem-telefone"}
+        tenantId={tenant.id}
+        phone={tenant.phone}
+        label={charge ? "Cobrar no WhatsApp" : "Chamar no WhatsApp"}
+        message={charge ?? "Olá! Aqui é da LitoSaas. Tudo bem?"}
+      />
 
       {access.phase === "active" && tenant.subscription && !tenant.users.some((u) => u.role === "SUPERADMIN") && (
         <PaidUntilCard

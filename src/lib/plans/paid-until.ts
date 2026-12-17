@@ -56,6 +56,13 @@ export function describePayment(status: PaymentStatus): string {
   return "Em dia";
 }
 
+export function chargeMessage(store: string, day: string, status: PaymentStatus): string {
+  const date = formatDay(day);
+  let situation = `venceu em ${date}`;
+  if (status.kind !== "late") situation = status.days === 0 ? "vence hoje" : `vence em ${date}`;
+  return `Olá! Aqui é da LitoSaas. Passando para lembrar que a mensalidade do LitoSaas (${store}) ${situation}. Posso te enviar o Pix?`;
+}
+
 export const PAYMENT_COLORS: Record<PaymentStatus["kind"], string> = {
   ok: "text-green-700",
   "due-soon": "text-amber-700",
