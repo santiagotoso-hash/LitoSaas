@@ -90,6 +90,10 @@ npm run ci   # lint + typecheck + testes (Vitest) + build
 
 ## 👤 Autor
 
-Feito por **Estevam Juliano** — [LinkedIn](https://www.linkedin.com/in/estevam-juliano-8799b026b/) · [GitHub](https://github.com/Estevamjd)
+Feito por **Santiago Toso** — [GitHub](https://github.com/santiagotoso-hash) · [santiagotoso@gmail.com](mailto:santiagotoso@gmail.com)
+
+### Créditos
+
+O LitoSaas é baseado no [StockFlow](https://github.com/Estevamjd/stockflow), projeto criado originalmente por [Estevam Juliano](https://github.com/Estevamjd).
 
 _Construído para escalar pequenos varejos do mundo físico e digital._
