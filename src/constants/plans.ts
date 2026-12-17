@@ -29,7 +29,7 @@ function fromPlan(plan: PlanDefinition, features: string[]): PlanLimits {
  * o que a página de preços mostra: altere lá, nunca aqui.
  */
 export const PLAN_DETAILS: Record<PlanName, PlanLimits> = {
-  FREE: fromPlan(PLANS.free, ["Dashboard básico", "Controle de estoque"]),
+  FREE: fromPlan(PLANS.start, ["Dashboard básico", "Controle de estoque"]),
   STARTER: fromPlan(PLANS.basic, ["Exportação Excel"]),
   PRO: fromPlan(PLANS.pro, ["Exportação Excel", "Relatórios avançados", "Alertas inteligentes"]),
   // Não é vendido. Mantido para contas liberadas manualmente.

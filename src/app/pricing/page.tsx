@@ -6,10 +6,10 @@ import { PLANS, type PlanKey } from "@/lib/plans";
 
 export const metadata = {
   title: "Planos — LitoSaas",
-  description: "Escolha o plano ideal para o seu negócio. Comece grátis hoje.",
+  description: "Escolha o plano ideal para o seu negócio. Teste grátis por 30 dias.",
 };
 
-const PLAN_ORDER: PlanKey[] = ["free", "basic", "pro"];
+const PLAN_ORDER: PlanKey[] = ["start", "basic", "pro"];
 
 const FEATURE_LIST = [
   { key: "maxProducts",           label: "Produtos" },
@@ -67,7 +67,7 @@ export default async function PricingPage() {
               href="/register"
               className="text-sm bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg font-semibold transition-colors"
             >
-              Começar grátis
+              Testar grátis
             </Link>
           </div>
         </div>
@@ -79,7 +79,7 @@ export default async function PricingPage() {
           Planos simples e transparentes
         </h1>
         <p className="text-slate-400 text-lg max-w-xl mx-auto">
-          Comece grátis e faça upgrade quando precisar crescer. Sem surpresas na fatura.
+          Teste grátis por 30 dias, sem cartão. Faça upgrade quando precisar crescer.
         </p>
       </section>
 
@@ -110,6 +110,9 @@ export default async function PricingPage() {
                 <div className="mb-6">
                   <h2 className="text-lg font-black text-white mb-1">{plan.name}</h2>
                   <p className="text-slate-400 text-xs mb-4">{plan.description}</p>
+                  {key === "start" && (
+                    <p className="text-xs font-bold text-green-400 mb-1">30 dias grátis, depois</p>
+                  )}
                   <div className="flex items-baseline gap-1">
                     <span className="text-3xl font-black text-white">
                       {plan.price === null
@@ -240,8 +243,12 @@ export default async function PricingPage() {
           <div className="space-y-4">
             {[
               {
-                q: "O plano Free é realmente grátis para sempre?",
-                a: "Sim. O plano Free é permanentemente gratuito, com limite de 100 produtos e 500 vendas por mês.",
+                q: "Como funciona o teste grátis?",
+                a: "Você usa o plano Start por 30 dias, sem cadastrar cartão. Depois disso, o Start custa R$ 79 por mês.",
+              },
+              {
+                q: "E se eu não assinar depois dos 30 dias?",
+                a: "Seus dados continuam guardados e você continua vendo tudo. Só não registra vendas nem produtos novos até assinar.",
               },
               {
                 q: "Como faço upgrade para um plano pago?",
@@ -249,7 +256,7 @@ export default async function PricingPage() {
               },
               {
                 q: "Posso cancelar a qualquer momento?",
-                a: "Sim. Sem fidelidade, sem multa. Cancele quando quiser e fique no plano Free.",
+                a: "Sim. Sem fidelidade, sem multa. Cancele quando quiser.",
               },
             ].map(({ q, a }) => (
               <div key={q} className="bg-white/2 border border-white/8 rounded-xl p-5">

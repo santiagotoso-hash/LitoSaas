@@ -6,6 +6,14 @@ import { ptBR } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
 import { AdminTenantActions } from "./AdminTenantActions";
 import { getPlanLimits } from "@/lib/plans";
+import { getTenantAccess } from "@/lib/plans/tenant-access";
+import type { Access } from "@/lib/plans/access";
+
+function describeAccess(access: Access) {
+  if (access.phase === "active") return "Plano ativo";
+  if (access.phase === "expired") return "Teste vencido";
+  return `Em teste, faltam ${access.daysLeft} dia(s)`;
+}
 
 export default async function TenantDetailsPage({
   params,
@@ -15,8 +23,8 @@ export default async function TenantDetailsPage({
   const { id } = await params;
   const tenant = await AdminService.getTenantDetail(id);
   if (!tenant) return notFound();
-  const sub = tenant.subscription;
-  const dbPlan = !sub || sub.status === "CANCELED" ? "FREE" : sub.plan;
+  const access = await getTenantAccess(tenant.id);
+  const dbPlan = access.plan;
 
   return (
     <div className="space-y-10 animate-in fade-in duration-1000">
@@ -36,7 +44,7 @@ export default async function TenantDetailsPage({
            <AdminTenantActions 
               tenantId={tenant.id} 
               isActive={tenant.isActive} 
-              currentPlan={dbPlan} 
+              activePlan={access.phase === "active" ? dbPlan : null} 
             />
         </div>
       </div>
@@ -51,16 +59,18 @@ export default async function TenantDetailsPage({
             <CardContent className="p-8">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="bg-slate-50/80 p-6 rounded-2xl border border-slate-100 group hover:border-indigo-200 transition-colors">
-                  <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Status do Gateway</div>
+                  <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Situação</div>
                   <div className="text-lg font-black text-slate-900 group-hover:text-indigo-600 transition-colors">
-                    {tenant.subscription?.status || 'NÃO INTEGRADO'}
+                    {describeAccess(access)}
                   </div>
                 </div>
                 <div className="bg-slate-50/80 p-6 rounded-2xl border border-slate-100 group hover:border-indigo-200 transition-colors">
-                  <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Próxima Renovação</div>
+                  <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{access.phase === "active" ? "Próxima renovação" : "Fim do teste"}</div>
                   <div className="text-lg font-black text-slate-900 group-hover:text-indigo-600 transition-colors">
-                    {tenant.subscription?.currentPeriodEnd ? 
-                      format(tenant.subscription.currentPeriodEnd, "dd 'de' MMMM, yyyy", { locale: ptBR }) : '-'}
+                    {(() => {
+                      const date = access.phase === "active" ? tenant.subscription?.currentPeriodEnd : access.trialEndsAt;
+                      return date ? format(date, "dd 'de' MMMM, yyyy", { locale: ptBR }) : "-";
+                    })()}
                   </div>
                 </div>
                 <div className="sm:col-span-2 bg-indigo-50/30 p-6 rounded-2xl border border-indigo-100 flex items-center justify-between">

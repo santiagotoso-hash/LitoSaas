@@ -3,21 +3,22 @@ import { PlanName } from "@/lib/plans/plan-limits";
 import { WhatsAppService } from "@/lib/whatsapp/whatsapp.service";
 import { Prisma, type Subscription } from "@prisma/client";
 import { planEnforcer } from "@/lib/plans/plan-enforcer";
+import { addDays, TRIAL_DAYS } from "@/lib/plans/access";
 
 export class SubscriptionService {
   static async createFreeSubscription(tenantId: string, ownerEmail: string): Promise<Subscription> {
     const tenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
     if (!tenant) throw new Error("Tenant não encontrado");
 
-    const freeEndsAt = new Date();
-    freeEndsAt.setFullYear(freeEndsAt.getFullYear() + 100);
+    const trialEndsAt = addDays(new Date(), TRIAL_DAYS);
 
     const subscription = await prisma.subscription.create({
       data: {
         tenantId,
         plan: "FREE",
-        status: "ACTIVE",
-        currentPeriodEnd: freeEndsAt,
+        status: "TRIALING",
+        trialEndsAt,
+        currentPeriodEnd: trialEndsAt,
         priceMonthly: 0,
       },
     });

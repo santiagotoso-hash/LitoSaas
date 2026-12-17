@@ -64,7 +64,7 @@ export default function LandingPage() {
               href="/register"
               className="text-sm bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg font-semibold transition-colors"
             >
-              Começar grátis
+              Testar grátis
             </Link>
           </div>
         </div>
@@ -90,7 +90,7 @@ export default function LandingPage() {
               href="/register"
               className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-xl font-bold text-base transition-colors"
             >
-              Começar grátis
+              Testar grátis
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
@@ -102,7 +102,7 @@ export default function LandingPage() {
             </Link>
           </div>
           <p className="text-slate-500 text-sm mt-5">
-            Grátis para sempre no plano Free · Sem cartão de crédito
+            30 dias grátis · Sem cartão de crédito
           </p>
         </div>
       </section>
@@ -170,14 +170,14 @@ export default function LandingPage() {
               Pronto para organizar seu negócio?
             </h2>
             <p className="text-slate-400 mb-8 text-lg">
-              Comece grátis hoje. Sem cartão de crédito.
+              Teste grátis por 30 dias. Sem cartão de crédito.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href="/register"
                 className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-xl font-bold text-base transition-colors"
               >
-                Criar conta grátis
+                Testar 30 dias grátis
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
@@ -188,7 +188,7 @@ export default function LandingPage() {
               </Link>
             </div>
             <div className="flex items-center justify-center gap-6 mt-8 text-slate-500 text-sm">
-              {["Grátis para sempre no Free", "Sem cartão de crédito", "Cancele quando quiser"].map((item) => (
+              {["30 dias grátis", "Sem cartão de crédito", "Cancele quando quiser"].map((item) => (
                 <div key={item} className="flex items-center gap-1.5">
                   <CheckCircle className="w-3.5 h-3.5 text-green-400" />
                   {item}

@@ -1,8 +1,9 @@
 import prisma from "@/lib/db";
 import { PLANS, type PlanKey } from "@/lib/plans";
+import { resolveAccess } from "@/lib/plans/access";
 
 const COLUMNS: { key: PlanKey; db: "FREE" | "STARTER" | "PRO" }[] = [
-  { key: "free", db: "FREE" },
+  { key: "start", db: "FREE" },
   { key: "basic", db: "STARTER" },
   { key: "pro", db: "PRO" },
 ];
@@ -10,18 +11,18 @@ const COLUMNS: { key: PlanKey; db: "FREE" | "STARTER" | "PRO" }[] = [
 const show = (n: number | null) => (n === null ? "Ilimitado" : n.toLocaleString("pt-BR"));
 
 export default async function AdminPlansPage() {
-  const [totalTenants, subs] = await Promise.all([
-    prisma.tenant.count(),
-    prisma.subscription.groupBy({
-      by: ["plan"],
-      where: { status: { not: "CANCELED" } },
-      _count: { _all: true },
-    }),
-  ]);
-  const count = (plan: string) => subs.find((s) => s.plan === plan)?._count._all ?? 0;
-  // Loja sem assinatura, ou com assinatura cancelada, usa o Free.
-  const paid = count("STARTER") + count("PRO") + count("ENTERPRISE");
-  const stores = { FREE: totalTenants - paid, STARTER: count("STARTER"), PRO: count("PRO") };
+  const tenants = await prisma.tenant.findMany({
+    where: { slug: { not: "admin" } },
+    select: {
+      createdAt: true,
+      subscription: { select: { plan: true, status: true, trialEndsAt: true, priceMonthly: true } },
+    },
+  });
+  const accesses = tenants.map((t) => resolveAccess(t.subscription, t.createdAt));
+  const count = (plan: string) => accesses.filter((a) => a.phase === "active" && a.plan === plan).length;
+  const stores = { FREE: count("FREE"), STARTER: count("STARTER"), PRO: count("PRO") };
+  const trials = accesses.filter((a) => a.phase === "trial").length;
+  const expired = accesses.filter((a) => a.phase === "expired").length;
 
   return (
     <div className="space-y-10">
@@ -48,7 +49,7 @@ export default async function AdminPlansPage() {
             <div key={key} className="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 p-8">
               <p className="text-xs font-black text-slate-400 uppercase tracking-[0.25em]">{plan.name}</p>
               <p className="text-3xl font-black text-slate-900 mt-3">{plan.priceLabel}</p>
-              <p className="text-sm font-semibold text-indigo-600 mt-2">{stores[db]} loja(s) neste plano</p>
+              <p className="text-sm font-semibold text-indigo-600 mt-2">{stores[db]} loja(s) pagando</p>
               <dl className="mt-6 space-y-3">
                 {rows.map(([label, value]) => (
                   <div key={label} className="flex justify-between text-sm">
@@ -61,6 +62,10 @@ export default async function AdminPlansPage() {
           );
         })}
       </div>
+
+      <p className="text-sm font-semibold text-slate-700">
+        {trials} loja(s) em teste grátis · {expired} com o teste vencido
+      </p>
 
       <p className="text-sm text-slate-500">
         Para mudar preços ou limites, edite <code>src/lib/plans.ts</code>. Para mudar o plano de uma loja, abra a loja em Lojas.

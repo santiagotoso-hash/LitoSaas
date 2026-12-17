@@ -24,16 +24,10 @@ export default function SettingsPage() {
       <div className="bg-card border border-border rounded-xl p-6 space-y-4">
         <h2 className="font-medium text-foreground">Plano Atual</h2>
         <div className="flex items-center gap-3 p-4 bg-muted/50 rounded-lg">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-            <span className="text-primary font-bold text-sm">F</span>
-          </div>
-          <div>
-            <p className="font-medium text-foreground">Plano Free</p>
-            <p className="text-xs text-muted-foreground">Até 100 produtos · 500 vendas/mês · 1 usuário</p>
-          </div>
-          <button className="ml-auto px-3 py-1.5 text-xs bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors">
-            Fazer Upgrade
-          </button>
+          <p className="text-sm text-muted-foreground">Compare os limites e os preços de cada plano.</p>
+          <a href="/pricing" className="ml-auto px-3 py-1.5 text-xs bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+            Ver planos
+          </a>
         </div>
       </div>
     </div>

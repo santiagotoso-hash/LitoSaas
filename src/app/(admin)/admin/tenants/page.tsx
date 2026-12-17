@@ -2,6 +2,7 @@ import { AdminService } from "@/services/admin.service";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { getPlanLimits } from "@/lib/plans";
+import { resolveAccess } from "@/lib/plans/access";
 
 function usageLabel(current: number, limit: number | null) {
   return `${current} / ${limit === null ? "∞" : limit}`;
@@ -73,8 +74,16 @@ export default async function AdminTenantsPage({
           </thead>
           <tbody className="divide-y divide-slate-100/50">
             {tenants.map((tenant) => {
-              const sub = tenant.subscription;
-              const dbPlan = !sub || sub.status === "CANCELED" ? "FREE" : sub.plan;
+              const access = resolveAccess(tenant.subscription, tenant.createdAt);
+              const isOwnerStore = tenant.slug === "admin";
+              const dbPlan = access.plan;
+              const status = !tenant.isActive
+                ? { label: "BLOQUEADA", dot: "bg-red-500", text: "text-red-600" }
+                : isOwnerStore || access.phase === "active"
+                ? { label: "ATIVA", dot: "bg-green-500", text: "text-green-600" }
+                : access.phase === "expired"
+                ? { label: "TESTE VENCIDO", dot: "bg-red-500", text: "text-red-600" }
+                : { label: `TESTE: ${access.daysLeft} DIAS`, dot: "bg-amber-500", text: "text-amber-700" };
               const plan = getPlanLimits(dbPlan);
               return (
               <tr key={tenant.id} className="group hover:bg-slate-50/80 transition-all duration-300">
@@ -108,9 +117,9 @@ export default async function AdminTenantsPage({
                 </td>
                 <td className="px-4 py-6">
                   <div className="flex items-center gap-2">
-                    <div className={`w-2 h-2 rounded-full ${tenant.isActive ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500'}`} />
-                    <span className={`text-xs font-bold ${tenant.isActive ? 'text-green-600' : 'text-red-600 font-black'}`}>
-                        {tenant.isActive ? "ATIVA" : "BLOQUEADA"}
+                    <div className={`w-2 h-2 rounded-full ${status.dot}`} />
+                    <span className={`text-xs font-bold ${status.text}`}>
+                        {status.label}
                     </span>
                   </div>
                 </td>

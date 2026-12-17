@@ -113,7 +113,7 @@ export default function LoginPage() {
         <p className="text-center text-sm text-slate-600 dark:text-slate-400 mt-6">
           Não tem conta?{" "}
           <Link href="/register" className="text-primary font-bold hover:underline underline-offset-4">
-            Criar conta grátis
+            Testar 30 dias grátis
           </Link>
         </p>
       </div>

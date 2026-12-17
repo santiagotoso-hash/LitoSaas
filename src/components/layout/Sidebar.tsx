@@ -39,6 +39,7 @@ const NAV_ITEMS = [
 interface UsageData {
   planKey: string;
   plan: { name: string };
+  access: { phase: "trial" | "active" | "expired" };
   usage: {
     products: { current: number; limit: number | null; percentage: number };
     salesMonth: { current: number; limit: number | null; percentage: number };
@@ -60,8 +61,7 @@ export function Sidebar() {
       .catch(() => {});
   }, []);
 
-  const planKey = usage?.planKey ?? "free";
-  const isPaid = planKey !== "free";
+  const isPaid = usage?.access.phase === "active";
 
   return (
     <aside
@@ -152,7 +152,7 @@ export function Sidebar() {
             <div className="flex items-center gap-1.5">
               {isPaid && <Zap className="w-3.5 h-3.5 text-blue-400" />}
               <span className="text-xs font-semibold text-foreground capitalize">
-                Plano {usage?.plan.name ?? "Free"}
+                Plano {usage?.plan.name ?? "Start"}
               </span>
             </div>
             {!isPaid && (
@@ -190,14 +190,14 @@ export function Sidebar() {
             </div>
           )}
 
-          {/* Botão de upgrade (somente free) */}
+          {/* Botão de planos (teste ou vencido) */}
           {!isPaid && (
             <Link
               href="/pricing"
               className="flex items-center justify-center gap-1.5 w-full py-2 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 border border-blue-600/30 text-blue-400 text-xs font-semibold transition-all"
             >
               <TrendingUp className="w-3.5 h-3.5" />
-              Fazer upgrade para Pro
+              Ver planos
             </Link>
           )}
         </div>

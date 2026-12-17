@@ -59,7 +59,7 @@ export default function RegisterPage() {
         </div>
 
         <h1 className="text-center text-xl font-semibold text-slate-900 dark:text-white mb-1">
-          Criar conta grátis
+          Teste grátis por 30 dias
         </h1>
         <p className="text-center text-sm text-slate-600 dark:text-slate-400 mb-6 font-medium">
           Comece a controlar seu estoque hoje

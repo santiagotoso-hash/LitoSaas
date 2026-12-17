@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/db";
+import { getTenantAccess } from "@/lib/plans/tenant-access";
 
 // ─── DEFINIÇÃO DOS PLANOS ─────────────────────────────────────
 
-export type PlanKey = "free" | "basic" | "pro";
+export type PlanKey = "start" | "basic" | "pro";
 
 export interface PlanLimits {
   maxProducts: number | null;     // null = ilimitado
@@ -32,15 +33,15 @@ export interface PlanDefinition extends PlanLimits {
 }
 
 export const PLANS: Record<PlanKey, PlanDefinition> = {
-  free: {
-    key: "free",
-    name: "Free",
-    price: 0,
-    priceLabel: "R$ 0",
-    description: "Para começar a organizar seu negócio",
+  start: {
+    key: "start",
+    name: "Start",
+    price: 7900,
+    priceLabel: "R$ 79/mês",
+    description: "Para controlar estoque e vendas",
     highlighted: false,
-    cta: "Começar grátis",
-    maxProducts: 100,
+    cta: "Testar 30 dias grátis",
+    maxProducts: 200,
     maxSalesPerMonth: 500,
     maxUsers: 1,
     maxNfePerMonth: 0,
@@ -97,9 +98,10 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
   },
 };
 
-// O banco guarda FREE/STARTER/PRO/ENTERPRISE; a página de preços, free/basic/pro.
+// O banco guarda FREE/STARTER/PRO/ENTERPRISE; a página de preços, start/basic/pro.
+// FREE é o Start: em teste por 30 dias, depois pago (ver plans/access.ts).
 const DB_PLAN_TO_KEY: Record<string, PlanKey> = {
-  FREE: "free",
+  FREE: "start",
   STARTER: "basic",
   PRO: "pro",
   ENTERPRISE: "pro",
@@ -107,83 +109,15 @@ const DB_PLAN_TO_KEY: Record<string, PlanKey> = {
 
 export function getPlanLimits(plan: string): PlanDefinition {
   if (plan === "ENTERPRISE") return { ...PLANS.pro, name: "Enterprise", maxUsers: 999999 };
-  return PLANS[DB_PLAN_TO_KEY[plan] ?? "free"];
-}
-
-/** Plano em vigor: o da assinatura. Sem assinatura ou cancelada = Free. */
-async function getEffectivePlan(tenantId: string): Promise<string> {
-  const sub = await prisma.subscription.findUnique({
-    where: { tenantId },
-    select: { plan: true, status: true },
-  });
-  return !sub || sub.status === "CANCELED" ? "FREE" : sub.plan;
+  return PLANS[DB_PLAN_TO_KEY[plan] ?? "start"];
 }
 
 // ─── VERIFICAÇÕES DE LIMITE ──────────────────────────────────
 
-export async function checkProductLimit(tenantId: string): Promise<{
-  allowed: boolean;
-  current: number;
-  limit: number | null;
-  planKey: string;
-}> {
-  const dbPlan = await getEffectivePlan(tenantId);
-  const planKey = DB_PLAN_TO_KEY[dbPlan] ?? "free";
-  const limits = getPlanLimits(dbPlan);
-
-  if (limits.maxProducts === null) {
-    return { allowed: true, current: 0, limit: null, planKey };
-  }
-
-  const current = await prisma.product.count({
-    where: { tenantId, deletedAt: null },
-  });
-
-  return {
-    allowed: current < limits.maxProducts,
-    current,
-    limit: limits.maxProducts,
-    planKey,
-  };
-}
-
-export async function checkSalesMonthlyLimit(tenantId: string): Promise<{
-  allowed: boolean;
-  current: number;
-  limit: number | null;
-  planKey: string;
-}> {
-  const dbPlan = await getEffectivePlan(tenantId);
-  const planKey = DB_PLAN_TO_KEY[dbPlan] ?? "free";
-  const limits = getPlanLimits(dbPlan);
-
-  if (limits.maxSalesPerMonth === null) {
-    return { allowed: true, current: 0, limit: null, planKey };
-  }
-
-  const startOfMonth = new Date();
-  startOfMonth.setDate(1);
-  startOfMonth.setHours(0, 0, 0, 0);
-
-  const current = await prisma.sale.count({
-    where: {
-      tenantId,
-      createdAt: { gte: startOfMonth },
-    },
-  });
-
-  return {
-    allowed: current < limits.maxSalesPerMonth,
-    current,
-    limit: limits.maxSalesPerMonth,
-    planKey,
-  };
-}
-
 export async function getTenantUsage(tenantId: string) {
-  const dbPlan = await getEffectivePlan(tenantId);
-  const planKey = DB_PLAN_TO_KEY[dbPlan] ?? "free";
-  const limits = getPlanLimits(dbPlan);
+  const access = await getTenantAccess(tenantId);
+  const planKey = DB_PLAN_TO_KEY[access.plan] ?? "start";
+  const limits = getPlanLimits(access.plan);
 
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
@@ -197,6 +131,7 @@ export async function getTenantUsage(tenantId: string) {
   return {
     planKey,
     plan: limits,
+    access: { phase: access.phase, daysLeft: access.daysLeft },
     usage: {
       products: {
         current: productCount,

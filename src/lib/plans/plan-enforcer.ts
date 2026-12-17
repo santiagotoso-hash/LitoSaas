@@ -3,6 +3,7 @@ import { PLAN_DETAILS } from "@/constants/plans";
 import { PlanName } from "@prisma/client";
 import { AppError, ErrorCodes } from "@/lib/errors";
 import { safePercentage } from "@/utils/math";
+import { getTenantAccess } from "./tenant-access";
 
 export class PlanLimitError extends AppError {
   constructor(
@@ -63,15 +64,16 @@ const PLAN_FEATURES: Record<PlanName, ReadonlySet<FeatureFlag>> = {
 
 class PlanEnforcer {
   private async getSubscription(tenantId: string) {
-    const sub = await prisma.subscription.findUnique({
-      where: { tenantId },
-    });
-    
-    // Fallback para FREE se não houver registro (tenant novo)
-    return {
-      plan: (!sub || sub.status === "CANCELED" ? "FREE" : sub.plan) as PlanName,
-      status: sub?.status || "ACTIVE",
-    };
+    return getTenantAccess(tenantId);
+  }
+
+  private assertNotExpired(phase: string) {
+    if (phase !== "expired") return;
+    throw new PlanLimitError(
+      "Seu período de teste terminou. Seus dados estão guardados: assine um plano para continuar registrando.",
+      ErrorCodes.PLAN_FEATURE_UNAVAILABLE,
+      { limit: 0, current: 0, feature: "trial", upgrade: true }
+    );
   }
 
   private async logLimitHit(tenantId: string, limitType: string, currentValue: number, limitValue: number, action: string) {
@@ -81,7 +83,8 @@ class PlanEnforcer {
   }
 
   async checkProductLimit(tenantId: string): Promise<void> {
-    const { plan } = await this.getSubscription(tenantId);
+    const { plan, phase } = await this.getSubscription(tenantId);
+    this.assertNotExpired(phase);
     const limits = PLAN_DETAILS[plan];
     
     const current = await prisma.product.count({
@@ -115,7 +118,8 @@ class PlanEnforcer {
   }
 
   async checkSalesMonthLimit(tenantId: string): Promise<void> {
-    const { plan } = await this.getSubscription(tenantId);
+    const { plan, phase } = await this.getSubscription(tenantId);
+    this.assertNotExpired(phase);
     const limits = PLAN_DETAILS[plan];
     
     const startOfMonth = new Date();

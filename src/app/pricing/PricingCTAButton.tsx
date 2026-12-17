@@ -17,7 +17,7 @@ interface PricingCTAButtonProps {
 export function PricingCTAButton({ planKey, planName, isPro, ctaText, userEmail }: PricingCTAButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
 
-  if (planKey === "free") {
+  if (planKey === "start") {
     return (
       <Link
         href="/register"

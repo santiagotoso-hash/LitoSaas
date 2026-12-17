@@ -7,11 +7,14 @@ import { logger } from "@/lib/logger";
 import type { SessionUser } from "@/types";
 import { PlanName } from "@prisma/client";
 import { PLAN_DETAILS } from "@/constants/plans";
+import { addDays } from "@/lib/plans/access";
+import { getTenantAccess } from "@/lib/plans/tenant-access";
 import { z } from "zod";
 
 const patchSchema = z.object({
   plan: z.enum(["FREE", "STARTER", "PRO", "ENTERPRISE"]).optional(),
   isActive: z.boolean().optional(),
+  extendTrialDays: z.number().int().min(1).max(365).optional(),
 });
 
 /**
@@ -40,8 +43,33 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       );
     }
 
-    const { plan, isActive } = parsed.data;
+    const { plan, isActive, extendTrialDays } = parsed.data;
     const adminUserId = user.id;
+
+    if (extendTrialDays) {
+      const access = await getTenantAccess(tenantId);
+      if (access.phase === "active") {
+        return NextResponse.json({ error: "Esta loja já tem um plano ativo" }, { status: 409 });
+      }
+      // Soma a partir do fim atual; se o teste já venceu, a partir de hoje.
+      const now = new Date();
+      const base = access.trialEndsAt && access.trialEndsAt > now ? access.trialEndsAt : now;
+      const trialEndsAt = addDays(base, extendTrialDays);
+      const trial = {
+        plan: "FREE" as const,
+        status: "TRIALING" as const,
+        trialEndsAt,
+        currentPeriodEnd: trialEndsAt,
+        priceMonthly: 0,
+        canceledAt: null,
+        cancelReason: null,
+      };
+      await prisma.subscription.upsert({
+        where: { tenantId },
+        create: { tenantId, ...trial },
+        update: trial,
+      });
+    }
 
     // Bloqueio/desbloqueio
     if (typeof isActive === "boolean") {
