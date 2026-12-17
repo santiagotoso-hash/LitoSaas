@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { CONTACT_EMAIL as SUPPORT_EMAIL } from "@/lib/contact";
-import { Mail, ArrowLeft } from "lucide-react";
+import { ForgotPasswordForm } from "./ForgotPasswordForm";
+import { ArrowLeft } from "lucide-react";
 
 export const metadata = {
   title: "Recuperar senha · LitoSaas",
@@ -9,15 +9,6 @@ export const metadata = {
 
 
 export default function ForgotPasswordPage() {
-  const subject = encodeURIComponent("Recuperação de senha — LitoSaas");
-  const body = encodeURIComponent(
-    "Olá, preciso recuperar minha senha.\n\n" +
-      "Email cadastrado: \n" +
-      "Nome do tenant/empresa: \n\n" +
-      "Obrigado!"
-  );
-  const mailto = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
-
   return (
     <div className="w-full max-w-md">
       <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-800 rounded-2xl shadow-xl p-8 animate-fade-in">
@@ -32,27 +23,16 @@ export default function ForgotPasswordPage() {
           Recuperar senha
         </h1>
         <p className="text-center text-sm text-slate-600 dark:text-slate-400 mb-6">
-          Enquanto a recuperação automática está em desenvolvimento, entre em
-          contato com o suporte e ajudaremos a redefinir sua senha.
+          Informe o email da conta e peça pelo WhatsApp. Conferimos que é você e
+          enviamos uma senha nova.
         </p>
 
-        <a
-          href={mailto}
-          className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 transition-all shadow-lg active:scale-[0.98]"
-        >
-          <Mail className="w-4 h-4" />
-          Falar com o suporte
-        </a>
+        <ForgotPasswordForm />
 
-        <div className="mt-4 p-4 bg-muted/50 rounded-xl border border-border/50 text-center">
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            Ou envie um email diretamente para:
-            <br />
-            <span className="font-mono text-slate-900 dark:text-slate-200 font-bold">
-              {SUPPORT_EMAIL}
-            </span>
-          </p>
-        </div>
+        <p className="mt-4 text-xs text-center text-slate-500">
+          Atendemos em horário comercial. Por segurança, a senha só é enviada
+          para o contato cadastrado na loja.
+        </p>
 
         <Link
           href="/login"

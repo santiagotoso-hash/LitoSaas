@@ -1,6 +1,6 @@
 export const CONTACT_EMAIL = "santiagotoso@gmail.com";
 
-const WHATSAPP_NUMBER = "5571999991778";
+export const WHATSAPP_NUMBER = "5571999991778";
 export const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
   "Olá! Vim pelo site do LitoSaas e gostaria de saber mais."
 )}`;
