@@ -142,6 +142,8 @@ model Product {
   trackStock      Boolean       @default(true)
   minStockLevel   Int           @default(5)
   unit            String        @default("un")
+  // Fornecedor habitual (a última compra vem das entradas de estoque)
+  supplierId      String?
   status          ProductStatus @default(ACTIVE)
   deletedAt       DateTime?
   createdAt       DateTime      @default(now())
@@ -149,6 +151,7 @@ model Product {
 
   tenant       Tenant      @relation(fields: [tenantId], references: [id])
   category     Category?   @relation(fields: [categoryId], references: [id])
+  supplierRef  Supplier?   @relation(fields: [supplierId], references: [id])
   stockEntries StockEntry[]
   stockExits   StockExit[]
   saleItems    SaleItem[]
@@ -181,6 +184,23 @@ model ProductIngredient {
   @@index([ingredientId])
 }
 
+// ─── FORNECEDORES ──────────────────────────────────────────
+model Supplier {
+  id        String    @id @default(cuid())
+  tenantId  String
+  name      String
+  phone     String?
+  address   String?
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  products Product[]
+  entries  StockEntry[]
+
+  @@index([tenantId])
+}
+
 // ─── MOVIMENTAÇÕES DE ESTOQUE ──────────────────────────────
 model StockEntry {
   id               String   @id @default(cuid())
@@ -191,13 +211,15 @@ model StockEntry {
   unitCost         Decimal  @db.Decimal(10, 2)
   totalCost        Decimal  @db.Decimal(10, 2)
   averageCostAfter Decimal  @db.Decimal(10, 2)
-  supplier         String?
+  supplier         String? // nome do fornecedor na época da compra
+  supplierId       String?
   notes            String?  @db.Text
   entryDate        DateTime @default(now())
   createdAt        DateTime @default(now())
 
-  tenant  Tenant  @relation(fields: [tenantId], references: [id])
-  product Product @relation(fields: [productId], references: [id])
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  product     Product   @relation(fields: [productId], references: [id])
+  supplierRef Supplier? @relation(fields: [supplierId], references: [id])
 
   @@index([tenantId])
   @@index([productId])

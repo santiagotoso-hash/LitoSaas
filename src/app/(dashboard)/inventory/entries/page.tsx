@@ -6,13 +6,14 @@ import { toast } from "sonner";
 import { Plus, RefreshCw } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { StockTabs } from "@/components/inventory/StockTabs";
+import { SupplierField } from "@/components/inventory/SupplierField";
 
 async function fetchProducts() {
   const res = await fetch("/api/products?limit=100");
   if (!res.ok) throw new Error("Erro");
   const data = await res.json();
   // Produto preparado na hora não tem entrada de estoque.
-  return (data.data as { id: string; name: string; stockQuantity: number; costPrice: number; trackStock: boolean }[]).filter((p) => p.trackStock);
+  return (data.data as { id: string; name: string; stockQuantity: number; costPrice: number; trackStock: boolean; supplier?: { id: string; name: string } | null }[]).filter((p) => p.trackStock);
 }
 
 async function fetchEntries(params: Record<string, string>) {
@@ -24,7 +25,7 @@ async function fetchEntries(params: Record<string, string>) {
 
 export default function EntriesPage() {
   const [showModal, setShowModal] = useState(false);
-  const [formData, setFormData] = useState({ productId: "", quantity: "", unitCost: "", supplier: "", notes: "" });
+  const [formData, setFormData] = useState({ productId: "", quantity: "", unitCost: "", supplierId: "", notes: "" });
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
 
@@ -44,7 +45,7 @@ export default function EntriesPage() {
       const res = await fetch("/api/inventory/entries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...formData, quantity: parseInt(formData.quantity), unitCost: parseFloat(formData.unitCost) }),
+        body: JSON.stringify({ ...formData, supplierId: formData.supplierId || undefined, quantity: parseInt(formData.quantity), unitCost: parseFloat(formData.unitCost) }),
       });
       const result = await res.json();
       if (!result.success) throw new Error(result.error);
@@ -52,7 +53,7 @@ export default function EntriesPage() {
       queryClient.invalidateQueries({ queryKey: ["stock-entries"] });
       queryClient.invalidateQueries({ queryKey: ["products"] });
       setShowModal(false);
-      setFormData({ productId: "", quantity: "", unitCost: "", supplier: "", notes: "" });
+      setFormData({ productId: "", quantity: "", unitCost: "", supplierId: "", notes: "" });
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
@@ -136,7 +137,7 @@ export default function EntriesPage() {
             <form onSubmit={handleSubmit} className="space-y-3">
               <div>
                 <label className="text-xs font-medium text-muted-foreground">Produto *</label>
-                <select required value={formData.productId} onChange={(e) => setFormData((p) => ({ ...p, productId: e.target.value, unitCost: products?.find(pr => pr.id === e.target.value)?.costPrice?.toString() ?? "" }))}
+                <select required value={formData.productId} onChange={(e) => setFormData((p) => ({ ...p, productId: e.target.value, unitCost: products?.find(pr => pr.id === e.target.value)?.costPrice?.toString() ?? "", supplierId: products?.find(pr => pr.id === e.target.value)?.supplier?.id ?? p.supplierId }))}
                   className="w-full mt-1 px-3 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50">
                   <option value="">Selecione...</option>
                   {products?.map((p) => (
@@ -165,11 +166,7 @@ export default function EntriesPage() {
                   )} | Novo estoque: {selectedProduct.stockQuantity + parseInt(formData.quantity)} un
                 </div>
               )}
-              <div>
-                <label className="text-xs font-medium text-muted-foreground">Fornecedor</label>
-                <input value={formData.supplier} onChange={(e) => setFormData((p) => ({ ...p, supplier: e.target.value }))}
-                  className="w-full mt-1 px-3 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50" />
-              </div>
+              <SupplierField value={formData.supplierId} onChange={(id) => setFormData((p) => ({ ...p, supplierId: id }))} />
               <div className="flex gap-2 pt-2">
                 <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-2 text-sm border border-border rounded-lg hover:bg-muted">Cancelar</button>
                 <button type="submit" disabled={loading} className="flex-1 py-2 text-sm bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-60">

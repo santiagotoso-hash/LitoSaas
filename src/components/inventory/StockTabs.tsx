@@ -6,9 +6,10 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/products", label: "Produtos" },
   { href: "/inventory/entries", label: "Entradas" },
+  { href: "/inventory/suppliers", label: "Fornecedores" },
 ];
 
-/** Abas do menu "Estoque": cadastro de produtos e entradas (reposição). */
+/** Abas do menu "Estoque": cadastro de produtos, entradas (reposição) e fornecedores. */
 export function StockTabs() {
   const pathname = usePathname();
   return (

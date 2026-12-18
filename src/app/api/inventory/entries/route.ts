@@ -11,6 +11,7 @@ const createEntrySchema = z.object({
   quantity: z.number().int().positive("Quantidade deve ser positiva"),
   unitCost: z.number().min(0, "Custo não pode ser negativo"),
   supplier: z.string().optional(),
+  supplierId: z.string().min(1).optional(),
   notes: z.string().optional(),
   entryDate: z.string().optional(),
 });

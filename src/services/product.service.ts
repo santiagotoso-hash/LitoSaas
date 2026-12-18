@@ -11,6 +11,25 @@ import { AppError, ErrorCodes } from "@/lib/errors";
 import { productSchema } from "@/lib/validations";
 import { recipeUnitCost } from "@/lib/recipe";
 import { toStockQuantity, unitLabel } from "@/lib/units";
+import { SupplierService } from "./supplier.service";
+
+/** supplierRef (relação) -> supplier ({ id, name }) na resposta da API. */
+function withSupplier<T extends object>(p: T): Omit<T, "supplierRef"> & { supplier: { id: string; name: string } | null } {
+  const { supplierRef, ...rest } = p as T & { supplierRef?: { id: string; name: string } | null };
+  return { ...rest, supplier: supplierRef ?? null };
+}
+
+/** Última entrada de estoque de cada produto (data, quantidade, custo e fornecedor). */
+async function lastPurchases(tenantId: string, productIds: string[]) {
+  if (productIds.length === 0) return new Map<string, { date: Date; quantity: number; unitCost: number; supplier: string | null }>();
+  const rows = await prisma.stockEntry.findMany({
+    where: { tenantId, productId: { in: productIds } },
+    orderBy: [{ productId: "asc" }, { entryDate: "desc" }, { createdAt: "desc" }],
+    distinct: ["productId"],
+    select: { productId: true, entryDate: true, quantity: true, unitCost: true, supplier: true },
+  });
+  return new Map(rows.map((r) => [r.productId, { date: r.entryDate, quantity: r.quantity, unitCost: Number(r.unitCost), supplier: r.supplier }]));
+}
 
 type RecipeInputLine = { ingredientId: string; amount: number; unit: string };
 type RecipeRowData = { ingredientId: string; quantity: number; amount: number; unit: string };
@@ -51,6 +70,7 @@ export class ProductService {
         include: {
           category: { select: { id: true, name: true, color: true } },
           recipe: { select: { ingredientId: true, quantity: true, amount: true, unit: true, ingredient: { select: { name: true, unit: true } } } },
+        supplierRef: { select: { id: true, name: true } },
         },
         orderBy: { updatedAt: "desc" },
         skip,
@@ -59,13 +79,15 @@ export class ProductService {
       prisma.product.count({ where }),
     ]);
 
+    const last = await lastPurchases(tenantId, products.map((p) => p.id));
     const filtered = lowStock
       ? products.filter((p) => p.trackStock && p.stockQuantity > 0 && p.stockQuantity <= p.minStockLevel)
       : products;
 
     return {
       products: filtered.map((p) => serializeRecipe({
-        ...p,
+        ...withSupplier(p),
+        lastPurchase: last.get(p.id) ?? null,
         costPrice: Number(p.costPrice),
         salePrice: Number(p.salePrice),
         profitMargin: Number(p.profitMargin),
@@ -134,13 +156,16 @@ export class ProductService {
       include: {
         category: { select: { id: true, name: true, color: true } },
         recipe: { select: { ingredientId: true, quantity: true, amount: true, unit: true, ingredient: { select: { name: true, unit: true } } } },
+        supplierRef: { select: { id: true, name: true } },
       },
     });
 
     if (!product) return null;
 
+    const last = await lastPurchases(tenantId, [product.id]);
     return serializeRecipe({
-      ...product,
+      ...withSupplier(product),
+      lastPurchase: last.get(product.id) ?? null,
       costPrice: Number(product.costPrice),
       salePrice: Number(product.salePrice),
       profitMargin: Number(product.profitMargin),
@@ -158,6 +183,7 @@ export class ProductService {
     try {
       await planEnforcer.checkProductLimit(tenantId);
 
+      if (validated.supplierId) await SupplierService.requireName(validated.supplierId, tenantId);
       const lines = validated.ingredients ?? [];
       if (lines.length > 0 && validated.trackStock) {
         throw new AppError("Ficha técnica só vale para produto preparado na hora", 400, ErrorCodes.VALIDATION_ERROR);
@@ -177,6 +203,7 @@ export class ProductService {
           salePrice: validated.salePrice,
           profitMargin,
           trackStock: validated.trackStock,
+          supplierId: validated.supplierId ?? null,
           recipe: { create: (checked?.rows ?? []).map((r) => ({ tenantId, ...r })) },
           stockQuantity: validated.trackStock ? validated.stockQuantity ?? 0 : 0,
           minStockLevel: validated.minStockLevel ?? 5,
@@ -223,6 +250,7 @@ export class ProductService {
     });
     if (!existing) throw new AppError("Produto não encontrado", 404, ErrorCodes.NOT_FOUND);
 
+    if (data.supplierId) await SupplierService.requireName(data.supplierId, tenantId);
     const nextTrackStock = data.trackStock ?? existing.trackStock;
     const lines = data.ingredients ?? [];
     if (lines.length > 0 && nextTrackStock) {
@@ -263,6 +291,7 @@ export class ProductService {
       // Passar a preparar na hora zera o estoque; voltar a controlar usa o estoque enviado.
       ...(data.trackStock !== undefined ? { trackStock: data.trackStock, ...(data.trackStock ? {} : { stockQuantity: 0 }) } : {}),
       ...(data.unit ? { unit: data.unit } : {}),
+      ...(data.supplierId !== undefined ? { supplierId: data.supplierId } : {}),
       profitMargin,
     };
 
@@ -289,6 +318,7 @@ export class ProductService {
       include: {
         category: { select: { id: true, name: true, color: true } },
         recipe: { select: { ingredientId: true, quantity: true, amount: true, unit: true, ingredient: { select: { name: true, unit: true } } } },
+        supplierRef: { select: { id: true, name: true } },
       },
     });
     if (!product) {
@@ -306,8 +336,10 @@ export class ProductService {
       },
     });
 
+    const last = await lastPurchases(tenantId, [product.id]);
     return serializeRecipe({
-      ...product,
+      ...withSupplier(product),
+      lastPurchase: last.get(product.id) ?? null,
       costPrice: Number(product.costPrice),
       salePrice: Number(product.salePrice),
       profitMargin: Number(product.profitMargin),

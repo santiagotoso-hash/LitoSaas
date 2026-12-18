@@ -18,6 +18,7 @@ const createProductSchema = z.object({
   stockQuantity: z.number().int().min(0).optional(),
   minStockLevel: z.number().int().min(0).optional(),
   unit: z.string().optional(),
+  supplierId: z.string().min(1).nullish(),
 });
 
 export async function GET(req: NextRequest) {

@@ -39,6 +39,10 @@ export interface ProductWithCategory extends Omit<PrismaProduct, 'costPrice' | '
   category?: Partial<PrismaCategory> | null;
   /** Ficha técnica (matéria-prima por unidade vendida). */
   recipe?: RecipeLineView[];
+  /** Fornecedor habitual do produto. */
+  supplier?: { id: string; name: string } | null;
+  /** Última entrada de estoque (compra) deste produto. */
+  lastPurchase?: { date: string; quantity: number; unitCost: number; supplier: string | null } | null;
   costPrice: number;
   salePrice: number;
   profitMargin: number;
@@ -66,6 +70,7 @@ export interface CreateProductInput {
   stockQuantity?: number;
   minStockLevel?: number;
   unit?: string;
+  supplierId?: string | null;
 }
 
 export interface CreateSaleInput {
@@ -139,6 +144,7 @@ export interface StockEntryInput {
   quantity: number;
   unitCost: number;
   supplier?: string;
+  supplierId?: string;
   notes?: string;
   entryDate?: Date;
 }

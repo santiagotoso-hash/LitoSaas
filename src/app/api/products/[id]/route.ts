@@ -18,6 +18,7 @@ const updateProductSchema = z.object({
   ingredients: z.array(recipeLineSchema).max(40).optional(),
   stockQuantity: z.number().int().min(0).optional(),
   unit: z.string().optional(),
+  supplierId: z.string().min(1).nullish(),
   status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
 });
 

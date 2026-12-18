@@ -3,6 +3,7 @@ import type { StockEntryInput } from "@/types";
 import type { Prisma } from "@prisma/client";
 import { AppError, ErrorCodes } from "@/lib/errors";
 import { ProductService } from "./product.service";
+import { SupplierService } from "./supplier.service";
 
 export class InventoryService {
   static async createStockEntry(
@@ -19,6 +20,9 @@ export class InventoryService {
       if (!product.trackStock) {
         throw new AppError("Este produto é preparado na hora e não controla estoque", 400, ErrorCodes.VALIDATION_ERROR);
       }
+
+      // Fornecedor escolhido na lista: guarda o nome junto, para o histórico não mudar se ele for renomeado.
+      const supplierName = data.supplierId ? await SupplierService.requireName(data.supplierId, tenantId) : data.supplier;
 
       const currentQty = product.stockQuantity;
       const currentCost = Number(product.costPrice);
@@ -42,7 +46,8 @@ export class InventoryService {
           unitCost: data.unitCost,
           totalCost,
           averageCostAfter: newCMP,
-          supplier: data.supplier,
+          supplier: supplierName,
+          supplierId: data.supplierId,
           notes: data.notes,
           entryDate: data.entryDate ?? new Date(),
         },

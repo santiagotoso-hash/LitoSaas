@@ -10,9 +10,10 @@ import {
   Plus, Search, RefreshCw, Pencil, Trash2, 
   AlertTriangle, ChevronDown, Check 
 } from "lucide-react";
-import { formatCurrency, formatPercent } from "@/lib/utils";
+import { formatCurrency, formatDate, formatPercent } from "@/lib/utils";
 import type { ProductWithCategory } from "@/types";
 import { StockTabs } from "@/components/inventory/StockTabs";
+import { SupplierField } from "@/components/inventory/SupplierField";
 import { UNITS, compatibleUnits, toStockQuantity, unitLabel } from "@/lib/units";
 
 async function fetchProducts(params: Record<string, string>): Promise<{ data: ProductWithCategory[]; meta: { total: number } }> {
@@ -56,6 +57,8 @@ function ProductFormModal({ product, onClose, onSave }: {
 
   // Preparado na hora (pizza, hambúrguer...): sem controle de estoque
   const [trackStock, setTrackStock] = useState(product?.trackStock ?? true);
+  const [supplierId, setSupplierId] = useState(product?.supplier?.id ?? "");
+  const lastPurchase = product?.lastPurchase;
 
   // Ficha técnica: matéria-prima usada a cada unidade vendida
   const nextRecipeKey = useRef(1000);
@@ -104,6 +107,7 @@ function ProductFormModal({ product, onClose, onSave }: {
         salePrice: parseFloat(form.salePrice),
         minStockLevel: parseInt(form.minStockLevel),
         trackStock,
+        supplierId: supplierId || null,
         ingredients: recipeActive ? recipeRows.map((r) => ({ ingredientId: r.ingredientId, amount: Number(r.amount), unit: r.unit })) : [],
         stockQuantity: trackStock ? totalStock : 0, // Enviar estoque calculado
       };
@@ -299,6 +303,19 @@ function ProductFormModal({ product, onClose, onSave }: {
                     className="w-full mt-1 px-3 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50" />
                 </div>
                 {trackStock && (
+                <div className="col-span-2 space-y-2">
+                  <SupplierField value={supplierId} onChange={setSupplierId} />
+                  {isEdit && (
+                    <p className="text-xs text-muted-foreground bg-muted/40 rounded-lg px-3 py-2">
+                      <span className="font-semibold text-foreground">Última compra: </span>
+                      {lastPurchase
+                        ? `${formatDate(lastPurchase.date)} · ${lastPurchase.quantity} ${form.unit} a ${formatCurrency(lastPurchase.unitCost)} cada${lastPurchase.supplier ? ` · ${lastPurchase.supplier}` : ""}`
+                        : "nenhuma entrada registrada (use a aba Entradas para registrar compras)"}
+                    </p>
+                  )}
+                </div>
+                )}
+                {trackStock && (
                 <div>
                   <label className="text-xs font-medium text-muted-foreground">Alerta de Estoque Mínimo</label>
                   <input type="number" min="0" value={form.minStockLevel} onChange={(e) => setForm((p) => ({ ...p, minStockLevel: e.target.value }))}
@@ -424,6 +441,13 @@ export default function ProductsPage() {
                       <div>
                         <p className="font-medium text-foreground">{p.name}</p>
                         {p.category && <p className="text-xs text-muted-foreground">{p.category.name}</p>}
+                        {p.trackStock && (p.supplier || p.lastPurchase) && (
+                          <p className="text-xs text-muted-foreground">
+                            {p.supplier?.name}
+                            {p.supplier && p.lastPurchase ? " · " : ""}
+                            {p.lastPurchase && `últ. compra ${formatDate(p.lastPurchase.date)}`}
+                          </p>
+                        )}
                       </div>
                     </td>
                     <td className="px-4 py-3">
