@@ -7,9 +7,10 @@ const TABS = [
   { href: "/products", label: "Produtos" },
   { href: "/inventory/entries", label: "Entradas" },
   { href: "/inventory/suppliers", label: "Fornecedores" },
+  { href: "/inventory/count", label: "Controle de estoque" },
 ];
 
-/** Abas do menu "Estoque": cadastro de produtos, entradas (reposição) e fornecedores. */
+/** Abas do menu "Estoque": cadastro de produtos, entradas (reposição), fornecedores e contagem de estoque. */
 export function StockTabs() {
   const pathname = usePathname();
   return (

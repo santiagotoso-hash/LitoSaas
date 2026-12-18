@@ -17,16 +17,18 @@ export default async function DashboardLayout({
   const access = session?.user.tenantId ? await getTenantAccess(session.user.tenantId) : null;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-screen overflow-hidden bg-background print:block print:h-auto print:overflow-visible">
       {/* Sidebar */}
       <Sidebar />
 
       {/* Main content */}
-      <div className="flex flex-col flex-1 overflow-hidden">
+      <div className="flex flex-col flex-1 overflow-hidden print:block print:overflow-visible">
         <Header />
-        {access && <TrialBanner access={access} />}
-        {session?.user.role === "SUPERADMIN" && !session.user.blocked && <PaymentsDueBanner />}
-        <main className="flex-1 overflow-y-auto p-6">
+        <div className="print:hidden">
+          {access && <TrialBanner access={access} />}
+          {session?.user.role === "SUPERADMIN" && !session.user.blocked && <PaymentsDueBanner />}
+        </div>
+        <main className="flex-1 overflow-y-auto p-6 print:overflow-visible print:p-0">
           {children}
         </main>
       </div>

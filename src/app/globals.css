@@ -80,3 +80,8 @@
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--muted-foreground));
 }
+
+/* Impressão (ex.: planilha de contagem de estoque): sem menu lateral nem cabeçalho */
+@media print {
+  aside, header { display: none !important; }
+}

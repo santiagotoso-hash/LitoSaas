@@ -197,6 +197,61 @@ export class InventoryService {
     return exit;
   }
 
+  /**
+   * Contagem de estoque: ajusta cada produto para a quantidade contada.
+   * Não é compra: não cria entrada nem mexe no custo médio. Quando a contagem é menor,
+   * registra uma saída (motivo CONTAGEM); o antes/depois de todos fica no log de atividades.
+   */
+  static async applyStockCount(
+    items: Array<{ productId: string; quantity: number }>,
+    tenantId: string,
+    userId?: string
+  ) {
+    const changes = await prisma.$transaction(async (tx) => {
+      const products = await tx.product.findMany({
+        where: { id: { in: items.map((i) => i.productId) }, tenantId, deletedAt: null, trackStock: true },
+        select: { id: true, name: true, stockQuantity: true, costPrice: true },
+      });
+      if (products.length !== items.length) {
+        throw new AppError("Há produtos inválidos na contagem (use apenas produtos com controle de estoque)", 400, ErrorCodes.VALIDATION_ERROR);
+      }
+      const done: Array<{ productId: string; name: string; before: number; after: number }> = [];
+      for (const item of items) {
+        const p = products.find((x) => x.id === item.productId)!;
+        if (p.stockQuantity === item.quantity) continue;
+        await tx.product.updateMany({ where: { id: p.id, tenantId }, data: { stockQuantity: item.quantity } });
+        if (item.quantity < p.stockQuantity) {
+          await tx.stockExit.create({
+            data: {
+              tenantId,
+              productId: p.id,
+              quantity: p.stockQuantity - item.quantity,
+              costAtExit: p.costPrice,
+              reason: "CONTAGEM",
+              notes: `Contagem de estoque: de ${p.stockQuantity} para ${item.quantity}`,
+            },
+          });
+        }
+        done.push({ productId: p.id, name: p.name, before: p.stockQuantity, after: item.quantity });
+      }
+      if (done.length > 0) {
+        await tx.activityLog.create({
+          data: { tenantId, userId, action: "STOCK_COUNT", entity: "Product", entityId: done[0].productId, details: { changes: done } },
+        });
+      }
+      return done;
+    });
+
+    for (const c of changes) {
+      try {
+        await ProductService.checkAndNotifyLowStock(c.productId, tenantId);
+      } catch (e) {
+        console.error("⚠️ Falha ao avisar estoque baixo:", e);
+      }
+    }
+    return { checked: items.length, changed: changes };
+  }
+
   static async getStockEntries(
     tenantId: string,
     options?: {

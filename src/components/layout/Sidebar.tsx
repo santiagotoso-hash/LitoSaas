@@ -26,7 +26,7 @@ import { useState, useEffect } from "react";
 const NAV_ITEMS: { href: string; label: string; icon: React.ElementType; also?: string[] }[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   // Produtos e entradas ficam juntos, em abas, sob o menu Estoque.
-  { href: "/products", label: "Estoque", icon: Package, also: ["/inventory/entries", "/inventory/suppliers"] },
+  { href: "/products", label: "Estoque", icon: Package, also: ["/inventory/entries", "/inventory/suppliers", "/inventory/count"] },
   { href: "/inventory/exits", label: "Saídas", icon: ArrowUpFromLine },
   { href: "/sales", label: "Vendas", icon: ShoppingCart },
   { href: "/customers", label: "Clientes", icon: Users },
