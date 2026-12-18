@@ -108,6 +108,7 @@ export class InsightsService {
         tenantId,
         deletedAt: null,
         status: "ACTIVE",
+        trackStock: true,
         createdAt: { lt: minAge },
       },
       select: {

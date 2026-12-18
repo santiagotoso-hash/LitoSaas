@@ -16,6 +16,9 @@ export class InventoryService {
         where: { id: data.productId, tenantId, deletedAt: null },
       });
       if (!product) throw new Error("Produto não encontrado");
+      if (!product.trackStock) {
+        throw new AppError("Este produto é preparado na hora e não controla estoque", 400, ErrorCodes.VALIDATION_ERROR);
+      }
 
       const currentQty = product.stockQuantity;
       const currentCost = Number(product.costPrice);
@@ -101,6 +104,13 @@ export class InventoryService {
     tenantId: string,
     tx: Prisma.TransactionClient
   ) {
+    // Produto preparado na hora não tem estoque para baixar.
+    const tracked = await tx.product.findFirst({
+      where: { id: data.productId, tenantId, deletedAt: null },
+      select: { trackStock: true },
+    });
+    if (tracked && !tracked.trackStock) return null;
+
     // Decremento condicional atômico: usar updateMany permite incluir
     // `stockQuantity: { gte: data.quantity }` no WHERE. O Postgres
     // executa SELECT/UPDATE no mesmo statement, então duas vendas
@@ -242,7 +252,7 @@ export class InventoryService {
 
   static async getStats(tenantId: string) {
     const products = await prisma.product.findMany({
-      where: { tenantId, deletedAt: null, status: "ACTIVE" },
+      where: { tenantId, deletedAt: null, status: "ACTIVE", trackStock: true },
       select: {
         stockQuantity: true,
         minStockLevel: true,

@@ -12,6 +12,7 @@ const createProductSchema = z.object({
   description: z.string().optional(),
   costPrice: z.number().min(0),
   salePrice: z.number().min(0),
+  trackStock: z.boolean().optional(),
   stockQuantity: z.number().int().min(0).optional(),
   minStockLevel: z.number().int().min(0).optional(),
   unit: z.string().optional(),

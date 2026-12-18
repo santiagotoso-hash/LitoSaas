@@ -247,7 +247,7 @@ export class SaleService {
       const items = await tx.saleItem.findMany({ where: { saleId: id }, select: { productId: true, quantity: true } });
       for (const item of items) {
         await tx.product.updateMany({
-          where: { id: item.productId, tenantId },
+          where: { id: item.productId, tenantId, trackStock: true },
           data: { stockQuantity: { increment: item.quantity } },
         });
       }

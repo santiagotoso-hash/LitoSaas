@@ -45,6 +45,8 @@ export interface ProductFilters {
 
 export interface CreateProductInput {
   name: string;
+  /** false = preparado na hora, sem controle de estoque (padrão: true). */
+  trackStock?: boolean;
   categoryId?: string;
   description?: string;
   costPrice: number;

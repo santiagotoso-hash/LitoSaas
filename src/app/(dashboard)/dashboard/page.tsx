@@ -38,7 +38,7 @@ export default async function DashboardPage() {
     SaleService.getPaymentMethodDistribution(tenantId),
     SaleService.getSales(tenantId, { limit: 10, page: 1 }),
     prisma.product.findMany({
-      where: { tenantId, deletedAt: null, status: "ACTIVE", stockQuantity: { lte: 5, gt: 0 } },
+      where: { tenantId, deletedAt: null, status: "ACTIVE", trackStock: true, stockQuantity: { lte: 5, gt: 0 } },
       select: { id: true, name: true, stockQuantity: true, minStockLevel: true },
       orderBy: { stockQuantity: "asc" },
       take: 5,

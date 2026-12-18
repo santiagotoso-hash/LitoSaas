@@ -47,7 +47,7 @@ export class ProductService {
     ]);
 
     const filtered = lowStock
-      ? products.filter((p) => p.stockQuantity > 0 && p.stockQuantity <= p.minStockLevel)
+      ? products.filter((p) => p.trackStock && p.stockQuantity > 0 && p.stockQuantity <= p.minStockLevel)
       : products;
 
     return {
@@ -106,7 +106,8 @@ export class ProductService {
           costPrice: validated.costPrice,
           salePrice: validated.salePrice,
           profitMargin,
-          stockQuantity: validated.stockQuantity ?? 0,
+          trackStock: validated.trackStock,
+          stockQuantity: validated.trackStock ? validated.stockQuantity ?? 0 : 0,
           minStockLevel: validated.minStockLevel ?? 5,
           unit: validated.unit ?? "un",
         },
@@ -166,6 +167,8 @@ export class ProductService {
       ...(data.salePrice !== undefined ? { salePrice: data.salePrice } : {}),
       ...(data.minStockLevel !== undefined ? { minStockLevel: data.minStockLevel } : {}),
       ...(data.stockQuantity !== undefined ? { stockQuantity: data.stockQuantity } : {}),
+      // Passar a preparar na hora zera o estoque; voltar a controlar usa o estoque enviado.
+      ...(data.trackStock !== undefined ? { trackStock: data.trackStock, ...(data.trackStock ? {} : { stockQuantity: 0 }) } : {}),
       ...(data.unit ? { unit: data.unit } : {}),
       profitMargin,
     };
@@ -238,9 +241,9 @@ export class ProductService {
   ): Promise<void> {
     const product = await prisma.product.findFirst({
       where: { id: productId, tenantId },
-      select: { id: true, name: true, stockQuantity: true, minStockLevel: true },
+      select: { id: true, name: true, stockQuantity: true, minStockLevel: true, trackStock: true },
     });
-    if (!product) return;
+    if (!product || !product.trackStock) return;
 
     if (product.stockQuantity === 0) {
       // Verificar se já existe notificação de OUT_OF_STOCK recente (última hora)

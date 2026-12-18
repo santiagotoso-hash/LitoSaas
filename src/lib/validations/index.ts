@@ -23,6 +23,7 @@ export const productSchema = z.object({
   description: z.string().optional(),
   costPrice: z.number().min(0),
   salePrice: z.number().min(0),
+  trackStock: z.boolean().default(true),
   stockQuantity: z.number().int().min(0),
   minStockLevel: z.number().int().min(0).default(5),
   unit: z.string().default("un"),

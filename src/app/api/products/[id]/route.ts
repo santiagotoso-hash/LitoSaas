@@ -13,6 +13,7 @@ const updateProductSchema = z.object({
   costPrice: z.number().min(0).optional(),
   salePrice: z.number().min(0).optional(),
   minStockLevel: z.number().int().min(0).optional(),
+  trackStock: z.boolean().optional(),
   stockQuantity: z.number().int().min(0).optional(),
   unit: z.string().optional(),
   status: z.enum(["ACTIVE", "INACTIVE"]).optional(),

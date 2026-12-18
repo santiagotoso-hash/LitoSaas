@@ -40,6 +40,9 @@ function ProductFormModal({ product, onClose, onSave }: {
     description: product?.description ?? "",
   });
 
+  // Preparado na hora (pizza, hambúrguer...): sem controle de estoque
+  const [trackStock, setTrackStock] = useState(product?.trackStock ?? true);
+
   // Novos estados para cálculo de estoque
   const [qtyBought, setQtyBought] = useState(isEdit ? product?.stockQuantity ?? 1 : 1);
   const [itemsPerUnit, setItemsPerUnit] = useState(1);
@@ -63,7 +66,8 @@ function ProductFormModal({ product, onClose, onSave }: {
         costPrice: parseFloat(form.costPrice),
         salePrice: parseFloat(form.salePrice),
         minStockLevel: parseInt(form.minStockLevel),
-        stockQuantity: totalStock, // Enviar estoque calculado
+        trackStock,
+        stockQuantity: trackStock ? totalStock : 0, // Enviar estoque calculado
       };
       const res = await fetch(isEdit ? `/api/products/${product!.id}` : "/api/products", {
         method: isEdit ? "PUT" : "POST",
@@ -171,7 +175,18 @@ function ProductFormModal({ product, onClose, onSave }: {
                   </Select.Root>
                 </div>
 
+                <label className="col-span-2 flex items-start gap-2 p-3 rounded-xl border border-border/50 cursor-pointer">
+                  <input type="checkbox" checked={!trackStock} onChange={(e) => setTrackStock(!e.target.checked)} className="mt-0.5" />
+                  <span className="text-sm text-foreground">
+                    Produto preparado na hora (sem controle de estoque)
+                    <span className="block text-xs text-muted-foreground">
+                      Para pizza, hambúrguer, lanches e o que é feito só quando vendido. Nunca fica &quot;sem estoque&quot;.
+                    </span>
+                  </span>
+                </label>
+
                 {/* Seção de Cálculo de Estoque */}
+                {trackStock && (
                 <div className="col-span-2 grid grid-cols-2 gap-3 p-3 bg-muted/30 rounded-xl border border-border/50">
                   <div>
                     <label className="text-[10px] font-bold uppercase text-muted-foreground">Qtd. Adquirida ({form.unit})</label>
@@ -190,6 +205,7 @@ function ProductFormModal({ product, onClose, onSave }: {
                     <span className="text-sm font-bold text-primary">{totalStock} unidades (un)</span>
                   </div>
                 </div>
+                )}
 
                 <div>
                   <label className="text-xs font-medium text-muted-foreground">Custo (R$)</label>
@@ -201,11 +217,13 @@ function ProductFormModal({ product, onClose, onSave }: {
                   <input type="number" step="0.01" min="0" value={form.salePrice} onChange={(e) => setForm((p) => ({ ...p, salePrice: e.target.value }))}
                     className="w-full mt-1 px-3 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50" />
                 </div>
+                {trackStock && (
                 <div>
                   <label className="text-xs font-medium text-muted-foreground">Alerta de Estoque Mínimo</label>
                   <input type="number" min="0" value={form.minStockLevel} onChange={(e) => setForm((p) => ({ ...p, minStockLevel: e.target.value }))}
                     className="w-full mt-1 px-3 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50" />
                 </div>
+                )}
                 <div className="col-span-2">
                   <label className="text-xs font-medium text-muted-foreground">Descrição</label>
                   <textarea rows={2} value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
@@ -327,6 +345,11 @@ export default function ProductsPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
+                      {!p.trackStock ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
+                          Preparado na hora
+                        </span>
+                      ) : (
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
                         p.stockQuantity === 0 ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
                           : p.stockQuantity <= p.minStockLevel ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
@@ -334,6 +357,7 @@ export default function ProductsPage() {
                         {p.stockQuantity === 0 && <AlertTriangle className="w-3 h-3" />}
                         {p.stockQuantity} {p.unit}
                       </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-foreground">{formatCurrency(p.costPrice)}</td>
                     <td className="px-4 py-3 text-foreground font-medium">{formatCurrency(p.salePrice)}</td>

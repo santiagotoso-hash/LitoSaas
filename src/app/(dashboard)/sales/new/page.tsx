@@ -14,6 +14,7 @@ type ProductOption = {
   id: string;
   name: string;
   stockQuantity: number;
+  trackStock: boolean;
   costPrice: number;
   salePrice: number;
 };
@@ -80,7 +81,7 @@ export default function NewSalePage() {
     for (const row of rows) {
       const product = findProduct(row.productId);
       if (!product) return void toast.error("Selecione o produto em todos os itens");
-      if (Number(row.quantity) > product.stockQuantity) {
+      if (product.trackStock && Number(row.quantity) > product.stockQuantity) {
         return void toast.error(`Estoque insuficiente para "${product.name}": disponível ${product.stockQuantity}`);
       }
     }
@@ -153,15 +154,15 @@ export default function NewSalePage() {
                     <option value="">{isLoading ? "Carregando..." : "Selecione..."}</option>
                     {products?.map((p) => (
                       <option key={p.id} value={p.id}
-                        disabled={p.id !== row.productId && (p.stockQuantity === 0 || rows.some((r) => r.productId === p.id))}>
-                        {p.name} — {p.stockQuantity === 0 ? "sem estoque" : `${p.stockQuantity} em estoque`}
+                        disabled={p.id !== row.productId && ((p.trackStock && p.stockQuantity === 0) || rows.some((r) => r.productId === p.id))}>
+                        {p.name} — {!p.trackStock ? "preparado na hora" : p.stockQuantity === 0 ? "sem estoque" : `${p.stockQuantity} em estoque`}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label className="col-span-4 md:col-span-2">
                   <span className={labelClass}>Qtd. *</span>
-                  <input type="number" required min="1" step="1" max={product?.stockQuantity} value={row.quantity} className={inputClass}
+                  <input type="number" required min="1" step="1" max={product?.trackStock ? product.stockQuantity : undefined} value={row.quantity} className={inputClass}
                     onChange={(e) => updateRow(row.key, { quantity: e.target.value })} />
                 </label>
                 <label className="col-span-6 md:col-span-3">

@@ -31,3 +31,13 @@ describe("productSchema", () => {
     expect(productSchema.safeParse({ name: "Produto", costPrice: 1, salePrice: 2, stockQuantity: 0 }).success).toBe(true);
   });
 });
+
+describe("productSchema: preparado na hora", () => {
+  const base = { name: "Pizza", costPrice: 10, salePrice: 40, stockQuantity: 0 };
+  it("controla estoque por padrão", () => {
+    expect(productSchema.parse(base).trackStock).toBe(true);
+  });
+  it("aceita produto sem controle de estoque", () => {
+    expect(productSchema.parse({ ...base, trackStock: false }).trackStock).toBe(false);
+  });
+});

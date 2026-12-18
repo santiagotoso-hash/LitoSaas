@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS } from "@/lib/payment-methods";
 
-type ProductOption = { id: string; name: string; stockQuantity: number; salePrice: number };
+type ProductOption = { id: string; name: string; stockQuantity: number; trackStock: boolean; salePrice: number };
 
 const inputClass =
   "w-full mt-1 px-3 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50";
@@ -56,7 +56,7 @@ export function OpenSalePanel({ saleId, total, canCancel }: { saleId: string; to
   async function addItem(e: React.FormEvent) {
     e.preventDefault();
     if (!product) return;
-    if (Number(quantity) > product.stockQuantity) {
+    if (product.trackStock && Number(quantity) > product.stockQuantity) {
       return void toast.error(`Estoque insuficiente para "${product.name}": disponível ${product.stockQuantity}`);
     }
     const ok = await send(
@@ -84,15 +84,15 @@ export function OpenSalePanel({ saleId, total, canCancel }: { saleId: string; to
               }}>
               <option value="">Selecione...</option>
               {products?.map((p) => (
-                <option key={p.id} value={p.id} disabled={p.stockQuantity === 0}>
-                  {p.name} — {p.stockQuantity === 0 ? "sem estoque" : `${p.stockQuantity} em estoque`}
+                <option key={p.id} value={p.id} disabled={p.trackStock && p.stockQuantity === 0}>
+                  {p.name} — {!p.trackStock ? "preparado na hora" : p.stockQuantity === 0 ? "sem estoque" : `${p.stockQuantity} em estoque`}
                 </option>
               ))}
             </select>
           </label>
           <label className="col-span-5 md:col-span-2">
             <span className={labelClass}>Qtd.</span>
-            <input type="number" required min="1" step="1" max={product?.stockQuantity} value={quantity}
+            <input type="number" required min="1" step="1" max={product?.trackStock ? product.stockQuantity : undefined} value={quantity}
               onChange={(e) => setQuantity(e.target.value)} className={inputClass} />
           </label>
           <label className="col-span-7 md:col-span-2">

@@ -138,6 +138,8 @@ model Product {
   salePrice       Decimal       @default(0) @db.Decimal(10, 2)
   profitMargin    Decimal       @default(0) @db.Decimal(5, 2)
   stockQuantity   Int           @default(0)
+  // false = preparado na hora (pizza, hambúrguer...): não controla nem baixa estoque
+  trackStock      Boolean       @default(true)
   minStockLevel   Int           @default(5)
   unit            String        @default("un")
   status          ProductStatus @default(ACTIVE)

@@ -10,7 +10,8 @@ async function fetchProducts() {
   const res = await fetch("/api/products?limit=100");
   if (!res.ok) throw new Error("Erro");
   const data = await res.json();
-  return data.data as { id: string; name: string; stockQuantity: number; costPrice: number }[];
+  // Produto preparado na hora não tem entrada de estoque.
+  return (data.data as { id: string; name: string; stockQuantity: number; costPrice: number; trackStock: boolean }[]).filter((p) => p.trackStock);
 }
 
 async function fetchEntries(params: Record<string, string>) {
