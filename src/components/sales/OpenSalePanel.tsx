@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS } from "@/lib/payment-methods";
+import { calcTip } from "@/lib/recipe";
 
 type ProductOption = { id: string; name: string; stockQuantity: number; trackStock: boolean; salePrice: number };
 
@@ -19,10 +20,13 @@ async function fetchProducts(): Promise<ProductOption[]> {
 }
 
 /** Ações de uma venda em aberto: acrescentar produtos, receber o pagamento ou cancelar. */
-export function OpenSalePanel({ saleId, total, canCancel }: { saleId: string; total: number; canCancel: boolean }) {
+export function OpenSalePanel({ saleId, total, base, tipPercent, canCancel }: { saleId: string; total: number; base: number; tipPercent: number | null; canCancel: boolean }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("");
+  const [tip, setTip] = useState(tipPercent ? String(tipPercent) : "");
+  const tipPct = Number(tip) || 0;
+  const tipValue = calcTip(base, tipPct);
   const [productId, setProductId] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [unitPrice, setUnitPrice] = useState("");
@@ -109,8 +113,15 @@ export function OpenSalePanel({ saleId, total, canCancel }: { saleId: string; to
       </form>
 
       <div className="bg-card border border-amber-300 rounded-xl p-5 space-y-3">
-        <h2 className="text-sm font-semibold text-foreground">Receber pagamento · {formatCurrency(total)}</h2>
+        <h2 className="text-sm font-semibold text-foreground">Receber pagamento · {formatCurrency(total + tipValue)}</h2>
         <div className="flex flex-wrap items-end gap-3">
+          <label className="w-36">
+            <span className={labelClass}>Gorjeta (%)</span>
+            <div className="flex items-center gap-1">
+              <input type="number" min="0" max="100" step="0.5" value={tip} placeholder="0" onChange={(e) => setTip(e.target.value)} className={inputClass} />
+              <button type="button" onClick={() => setTip("10")} className="mt-1 px-2 py-2 text-xs border border-border rounded-lg hover:bg-muted whitespace-nowrap">10%</button>
+            </div>
+          </label>
           <label className="flex-1 min-w-48">
             <span className={labelClass}>Forma de pagamento</span>
             <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className={inputClass}>
@@ -119,7 +130,7 @@ export function OpenSalePanel({ saleId, total, canCancel }: { saleId: string; to
             </select>
           </label>
           <button type="button" disabled={busy || !paymentMethod}
-            onClick={() => send({ action: "pay", paymentMethod }, "Pagamento recebido. Venda concluída.")}
+            onClick={() => send({ action: "pay", paymentMethod, tipPercent: Math.min(Math.max(tipPct, 0), 100) }, "Pagamento recebido. Venda concluída.")}
             className="px-4 py-2 text-sm bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 disabled:opacity-50">
             Receber pagamento
           </button>

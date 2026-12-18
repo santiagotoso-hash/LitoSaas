@@ -5,6 +5,7 @@ import { ProductService } from "@/services/product.service";
 import { requireTenant } from "@/lib/tenant";
 import { handleApiError, requireCan } from "@/lib/guards";
 import { z } from "zod";
+import { recipeLineSchema } from "@/lib/validations";
 
 const createProductSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
@@ -13,6 +14,7 @@ const createProductSchema = z.object({
   costPrice: z.number().min(0),
   salePrice: z.number().min(0),
   trackStock: z.boolean().optional(),
+  ingredients: z.array(recipeLineSchema).max(40).optional(),
   stockQuantity: z.number().int().min(0).optional(),
   minStockLevel: z.number().int().min(0).optional(),
   unit: z.string().optional(),

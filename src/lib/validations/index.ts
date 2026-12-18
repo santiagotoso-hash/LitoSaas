@@ -17,6 +17,11 @@ export const passwordSchema = z
   .regex(/[A-Za-z]/, "Senha deve conter pelo menos uma letra")
   .regex(/[0-9]/, "Senha deve conter pelo menos um dígito");
 
+export const recipeLineSchema = z.object({
+  ingredientId: z.string().min(1),
+  quantity: z.number().int("Use quantidade inteira (na menor unidade de estoque)").min(1, "Quantidade deve ser pelo menos 1").max(1_000_000),
+});
+
 export const productSchema = z.object({
   name: z.string().min(2, "Nome deve ter pelo menos 2 caracteres"),
   categoryId: z.string().optional(),
@@ -24,6 +29,7 @@ export const productSchema = z.object({
   costPrice: z.number().min(0),
   salePrice: z.number().min(0),
   trackStock: z.boolean().default(true),
+  ingredients: z.array(recipeLineSchema).max(40, "Ficha técnica com itens demais").optional(),
   stockQuantity: z.number().int().min(0),
   minStockLevel: z.number().int().min(0).default(5),
   unit: z.string().default("un"),
@@ -43,6 +49,7 @@ export const saleSchema = z.object({
   customerEmail: z.string().email().optional().or(z.literal("")),
   discount: z.number().min(0).default(0),
   shippingCost: z.number().min(0).default(0),
+  tipPercent: z.number().min(0, "Gorjeta inválida").max(100, "Gorjeta não pode passar de 100%").optional(),
   paymentMethod: z.enum(PAYMENT_METHODS).optional(),
   status: z.enum(["PENDING", "PAID", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"]).default("PAID"),
   notes: z.string().optional(),

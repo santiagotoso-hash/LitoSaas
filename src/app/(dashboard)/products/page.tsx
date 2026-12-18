@@ -22,7 +22,19 @@ async function fetchProducts(params: Record<string, string>): Promise<{ data: Pr
 
 async function deleteProduct(id: string) {
   const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
-  if (!res.ok) throw new Error("Erro ao excluir produto");
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.error ?? "Erro ao excluir produto");
+  }
+}
+
+type IngredientOption = { id: string; name: string; unit: string; costPrice: number; trackStock: boolean };
+type RecipeRow = { key: number; ingredientId: string; quantity: string };
+
+async function fetchIngredientOptions(): Promise<IngredientOption[]> {
+  const res = await fetch("/api/products?limit=1000");
+  if (!res.ok) throw new Error("Erro ao buscar produtos");
+  return ((await res.json()).data as IngredientOption[]).filter((p) => p.trackStock);
 }
 
 function ProductFormModal({ product, onClose, onSave }: {
@@ -43,6 +55,16 @@ function ProductFormModal({ product, onClose, onSave }: {
   // Preparado na hora (pizza, hambúrguer...): sem controle de estoque
   const [trackStock, setTrackStock] = useState(product?.trackStock ?? true);
 
+  // Ficha técnica: matéria-prima usada a cada unidade vendida
+  const nextRecipeKey = useRef(1000);
+  const [recipeRows, setRecipeRows] = useState<RecipeRow[]>(
+    (product?.recipe ?? []).map((line, i) => ({ key: i, ingredientId: line.ingredientId, quantity: String(line.quantity) }))
+  );
+  const { data: ingredientOptions } = useQuery({ queryKey: ["ingredient-options"], queryFn: fetchIngredientOptions, staleTime: 0 });
+  const ingredientById = (id: string) => ingredientOptions?.find((o) => o.id === id);
+  const recipeActive = !trackStock && recipeRows.length > 0;
+  const recipeCost = recipeRows.reduce((sum, r) => sum + (Number(r.quantity) || 0) * (ingredientById(r.ingredientId)?.costPrice ?? 0), 0);
+
   // Novos estados para cálculo de estoque
   const [qtyBought, setQtyBought] = useState(isEdit ? product?.stockQuantity ?? 1 : 1);
   const [itemsPerUnit, setItemsPerUnit] = useState(1);
@@ -59,14 +81,22 @@ function ProductFormModal({ product, onClose, onSave }: {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (recipeActive) {
+      for (const row of recipeRows) {
+        if (!row.ingredientId) return void toast.error("Escolha a matéria-prima em todas as linhas da ficha técnica");
+        const qty = Number(row.quantity);
+        if (!Number.isInteger(qty) || qty < 1) return void toast.error("Na ficha técnica, use quantidades inteiras (a partir de 1)");
+      }
+    }
     setLoading(true);
     try {
       const body = {
         ...form,
-        costPrice: parseFloat(form.costPrice),
+        costPrice: recipeActive ? Math.round(recipeCost * 100) / 100 : parseFloat(form.costPrice),
         salePrice: parseFloat(form.salePrice),
         minStockLevel: parseInt(form.minStockLevel),
         trackStock,
+        ingredients: recipeActive ? recipeRows.map((r) => ({ ingredientId: r.ingredientId, quantity: Number(r.quantity) })) : [],
         stockQuantity: trackStock ? totalStock : 0, // Enviar estoque calculado
       };
       const res = await fetch(isEdit ? `/api/products/${product!.id}` : "/api/products", {
@@ -185,6 +215,50 @@ function ProductFormModal({ product, onClose, onSave }: {
                   </span>
                 </label>
 
+                {!trackStock && (
+                <div className="col-span-2 p-3 bg-muted/30 rounded-xl border border-border/50 space-y-2">
+                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Ficha técnica (opcional)</p>
+                  <p className="text-xs text-muted-foreground">
+                    Matéria-prima que sai do estoque a cada unidade vendida. Use a menor unidade de estoque (por exemplo, gramas em vez de quilos).
+                  </p>
+                  {recipeRows.map((row) => {
+                    const option = ingredientById(row.ingredientId);
+                    return (
+                      <div key={row.key} className="grid grid-cols-12 gap-2 items-end">
+                        <select required value={row.ingredientId} aria-label="Matéria-prima"
+                          onChange={(e) => setRecipeRows((all) => all.map((r) => (r.key === row.key ? { ...r, ingredientId: e.target.value } : r)))}
+                          className="col-span-7 px-2 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50">
+                          <option value="">Matéria-prima...</option>
+                          {ingredientOptions?.filter((o) => o.id !== product?.id).map((o) => (
+                            <option key={o.id} value={o.id} disabled={o.id !== row.ingredientId && recipeRows.some((r) => r.ingredientId === o.id)}>{o.name}</option>
+                          ))}
+                        </select>
+                        <div className="col-span-4 flex items-center gap-1">
+                          <input type="number" required min="1" step="1" value={row.quantity} aria-label="Quantidade por unidade vendida"
+                            onChange={(e) => setRecipeRows((all) => all.map((r) => (r.key === row.key ? { ...r, quantity: e.target.value } : r)))}
+                            className="w-full px-2 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50" />
+                          <span className="text-xs text-muted-foreground whitespace-nowrap">{option?.unit ?? ""}</span>
+                        </div>
+                        <button type="button" aria-label="Remover matéria-prima"
+                          onClick={() => setRecipeRows((all) => all.filter((r) => r.key !== row.key))}
+                          className="col-span-1 p-2 text-muted-foreground hover:text-destructive">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                  <button type="button" onClick={() => setRecipeRows((all) => [...all, { key: nextRecipeKey.current++, ingredientId: "", quantity: "1" }])}
+                    className="flex items-center gap-1.5 text-xs font-medium text-primary hover:underline">
+                    <Plus className="w-3.5 h-3.5" /> Adicionar matéria-prima
+                  </button>
+                  {recipeActive && (
+                    <p className="text-xs text-foreground pt-1 border-t border-border/30">
+                      Custo pela ficha: <strong>{formatCurrency(recipeCost)}</strong> por unidade vendida
+                    </p>
+                  )}
+                </div>
+                )}
+
                 {/* Seção de Cálculo de Estoque */}
                 {trackStock && (
                 <div className="col-span-2 grid grid-cols-2 gap-3 p-3 bg-muted/30 rounded-xl border border-border/50">
@@ -209,7 +283,7 @@ function ProductFormModal({ product, onClose, onSave }: {
 
                 <div>
                   <label className="text-xs font-medium text-muted-foreground">Custo (R$)</label>
-                  <input type="number" step="0.01" min="0" value={form.costPrice} onChange={(e) => setForm((p) => ({ ...p, costPrice: e.target.value }))}
+                  <input type="number" step="0.01" min="0" disabled={recipeActive} value={recipeActive ? recipeCost.toFixed(2) : form.costPrice} onChange={(e) => setForm((p) => ({ ...p, costPrice: e.target.value }))}
                     className="w-full mt-1 px-3 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50" />
                 </div>
                 <div>
@@ -347,7 +421,7 @@ export default function ProductsPage() {
                     <td className="px-4 py-3">
                       {!p.trackStock ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
-                          Preparado na hora
+                          Preparado na hora{p.recipe && p.recipe.length > 0 ? ` · ficha (${p.recipe.length})` : ""}
                         </span>
                       ) : (
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${

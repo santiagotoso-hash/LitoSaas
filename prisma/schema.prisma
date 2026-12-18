@@ -152,10 +152,30 @@ model Product {
   stockEntries StockEntry[]
   stockExits   StockExit[]
   saleItems    SaleItem[]
+  // Ficha técnica: matéria-prima que este produto consome a cada unidade vendida
+  recipe       ProductIngredient[] @relation("RecipeProduct")
+  usedIn       ProductIngredient[] @relation("RecipeIngredient")
 
   @@unique([tenantId, sku])
   @@index([tenantId])
   @@index([status])
+}
+
+// Ficha técnica: o produto preparado (productId) consome `quantity` da matéria-prima
+// (ingredientId) por unidade vendida. A quantidade é em unidades de estoque da matéria-prima.
+model ProductIngredient {
+  id           String  @id @default(cuid())
+  tenantId     String
+  productId    String
+  ingredientId String
+  quantity     Int
+
+  product    Product @relation("RecipeProduct", fields: [productId], references: [id], onDelete: Cascade)
+  ingredient Product @relation("RecipeIngredient", fields: [ingredientId], references: [id])
+
+  @@unique([productId, ingredientId])
+  @@index([tenantId])
+  @@index([ingredientId])
 }
 
 // ─── MOVIMENTAÇÕES DE ESTOQUE ──────────────────────────────
@@ -252,6 +272,9 @@ model Sale {
   subtotal        Decimal     @db.Decimal(10, 2)
   discount        Decimal     @default(0) @db.Decimal(10, 2)
   shippingCost    Decimal     @default(0) @db.Decimal(10, 2)
+  // Gorjeta: cobrada do cliente, mas fora do faturamento e do lucro (totalAmount não a inclui)
+  tipPercent      Decimal?    @db.Decimal(5, 2)
+  tipAmount       Decimal     @default(0) @db.Decimal(10, 2)
   totalAmount     Decimal     @db.Decimal(10, 2)
   totalCost       Decimal     @default(0) @db.Decimal(10, 2)
   profit          Decimal     @default(0) @db.Decimal(10, 2)

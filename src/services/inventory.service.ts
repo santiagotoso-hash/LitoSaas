@@ -107,9 +107,33 @@ export class InventoryService {
     // Produto preparado na hora não tem estoque para baixar.
     const tracked = await tx.product.findFirst({
       where: { id: data.productId, tenantId, deletedAt: null },
-      select: { trackStock: true },
+      select: { name: true, trackStock: true, recipe: { select: { ingredientId: true, quantity: true } } },
     });
-    if (tracked && !tracked.trackStock) return null;
+    if (tracked && !tracked.trackStock) {
+      // Ficha técnica: o que sai do estoque é a matéria-prima, na quantidade da receita.
+      for (const line of tracked.recipe) {
+        try {
+          await InventoryService.processStockExit(
+            {
+              productId: line.ingredientId,
+              quantity: line.quantity * data.quantity,
+              saleItemId: data.saleItemId,
+              reason: data.reason,
+              referenceId: data.referenceId,
+              notes: `Ficha técnica: ${tracked.name}`,
+            },
+            tenantId,
+            tx
+          );
+        } catch (err) {
+          if (err instanceof AppError && err.statusCode === 409) {
+            throw new AppError(`Para vender "${tracked.name}": ${err.message}`, 409, ErrorCodes.CONFLICT);
+          }
+          throw err;
+        }
+      }
+      return null;
+    }
 
     // Decremento condicional atômico: usar updateMany permite incluir
     // `stockQuantity: { gte: data.quantity }` no WHERE. O Postgres

@@ -9,6 +9,7 @@ import { planEnforcer } from "@/lib/plans/plan-enforcer";
 import type { Prisma } from "@prisma/client";
 import { AppError, ErrorCodes } from "@/lib/errors";
 import { productSchema } from "@/lib/validations";
+import { recipeUnitCost } from "@/lib/recipe";
 import { NotificationService } from "./notification.service";
 
 export class ProductService {
@@ -38,6 +39,7 @@ export class ProductService {
         where,
         include: {
           category: { select: { id: true, name: true, color: true } },
+          recipe: { select: { ingredientId: true, quantity: true, ingredient: { select: { name: true, unit: true } } } },
         },
         orderBy: { updatedAt: "desc" },
         skip,
@@ -63,6 +65,42 @@ export class ProductService {
     };
   }
 
+  /** Nomes dos produtos (ativos) cuja ficha técnica usa este produto como matéria-prima. */
+  private static async recipesUsing(productId: string, tenantId: string): Promise<string[]> {
+    const rows = await prisma.productIngredient.findMany({
+      where: { ingredientId: productId, tenantId, product: { deletedAt: null } },
+      select: { product: { select: { name: true } } },
+      take: 5,
+    });
+    return rows.map((r) => r.product.name);
+  }
+
+  /** Valida a ficha técnica e devolve o custo de uma unidade (soma da matéria-prima). */
+  private static async checkRecipe(
+    tenantId: string,
+    selfId: string | null,
+    lines: Array<{ ingredientId: string; quantity: number }>
+  ): Promise<number> {
+    const ids = lines.map((l) => l.ingredientId);
+    if (new Set(ids).size !== ids.length) {
+      throw new AppError("Matéria-prima repetida na ficha técnica", 400, ErrorCodes.VALIDATION_ERROR);
+    }
+    if (selfId && ids.includes(selfId)) {
+      throw new AppError("Um produto não pode ser matéria-prima dele mesmo", 400, ErrorCodes.VALIDATION_ERROR);
+    }
+    const found = await prisma.product.findMany({
+      where: { id: { in: ids }, tenantId, deletedAt: null, trackStock: true },
+      select: { id: true, costPrice: true },
+    });
+    if (found.length !== ids.length) {
+      throw new AppError("Matéria-prima inválida: escolha produtos que controlam estoque", 400, ErrorCodes.VALIDATION_ERROR);
+    }
+    return recipeUnitCost(
+      lines.map((l) => ({ quantity: l.quantity, ingredient: { costPrice: found.find((f) => f.id === l.ingredientId)!.costPrice } })),
+      0
+    );
+  }
+
   static async getProductById(
     id: string,
     tenantId: string
@@ -71,6 +109,7 @@ export class ProductService {
       where: { id, tenantId, deletedAt: null },
       include: {
         category: { select: { id: true, name: true, color: true } },
+        recipe: { select: { ingredientId: true, quantity: true, ingredient: { select: { name: true, unit: true } } } },
       },
     });
 
@@ -95,7 +134,13 @@ export class ProductService {
     try {
       await planEnforcer.checkProductLimit(tenantId);
 
-      const profitMargin = calculateProfitMargin(validated.costPrice, validated.salePrice);
+      const lines = validated.ingredients ?? [];
+      if (lines.length > 0 && validated.trackStock) {
+        throw new AppError("Ficha técnica só vale para produto preparado na hora", 400, ErrorCodes.VALIDATION_ERROR);
+      }
+      // Com ficha técnica, o custo do produto é a soma da matéria-prima.
+      const costPrice = lines.length > 0 ? await ProductService.checkRecipe(tenantId, null, lines) : validated.costPrice;
+      const profitMargin = calculateProfitMargin(costPrice, validated.salePrice);
 
       const product = await prisma.product.create({
         data: {
@@ -103,10 +148,11 @@ export class ProductService {
           name: validated.name,
           categoryId: validated.categoryId,
           description: validated.description,
-          costPrice: validated.costPrice,
+          costPrice,
           salePrice: validated.salePrice,
           profitMargin,
           trackStock: validated.trackStock,
+          recipe: { create: lines.map((l) => ({ tenantId, ingredientId: l.ingredientId, quantity: l.quantity })) },
           stockQuantity: validated.trackStock ? validated.stockQuantity ?? 0 : 0,
           minStockLevel: validated.minStockLevel ?? 5,
           unit: validated.unit ?? "un",
@@ -152,7 +198,21 @@ export class ProductService {
     });
     if (!existing) throw new AppError("Produto não encontrado", 404, ErrorCodes.NOT_FOUND);
 
-    const costPrice = data.costPrice ?? Number(existing.costPrice);
+    const nextTrackStock = data.trackStock ?? existing.trackStock;
+    const lines = data.ingredients ?? [];
+    if (lines.length > 0 && nextTrackStock) {
+      throw new AppError("Ficha técnica só vale para produto preparado na hora", 400, ErrorCodes.VALIDATION_ERROR);
+    }
+    if (data.trackStock === false) {
+      // Quem é matéria-prima de alguma ficha precisa continuar controlando estoque.
+      const usedBy = await ProductService.recipesUsing(id, tenantId);
+      if (usedBy.length > 0) {
+        throw new AppError(`Este produto é matéria-prima da ficha técnica de: ${usedBy.join(", ")}. Remova-o da ficha antes.`, 409, ErrorCodes.CONFLICT);
+      }
+    }
+    const recipeCost = data.ingredients !== undefined && lines.length > 0 ? await ProductService.checkRecipe(tenantId, id, lines) : undefined;
+
+    const costPrice = recipeCost ?? data.costPrice ?? Number(existing.costPrice);
     const salePrice = data.salePrice ?? Number(existing.salePrice);
     const profitMargin = calculateProfitMargin(costPrice, salePrice);
 
@@ -163,7 +223,7 @@ export class ProductService {
       ...(data.name ? { name: data.name } : {}),
       ...(data.categoryId !== undefined ? { categoryId: data.categoryId } : {}),
       ...(data.description !== undefined ? { description: data.description } : {}),
-      ...(data.costPrice !== undefined ? { costPrice: data.costPrice } : {}),
+      ...(recipeCost !== undefined ? { costPrice: recipeCost } : data.costPrice !== undefined ? { costPrice: data.costPrice } : {}),
       ...(data.salePrice !== undefined ? { salePrice: data.salePrice } : {}),
       ...(data.minStockLevel !== undefined ? { minStockLevel: data.minStockLevel } : {}),
       ...(data.stockQuantity !== undefined ? { stockQuantity: data.stockQuantity } : {}),
@@ -181,10 +241,21 @@ export class ProductService {
       throw new AppError("Produto não encontrado", 404, ErrorCodes.NOT_FOUND);
     }
 
+    // Ficha técnica: troca por completo; produto que volta a controlar estoque perde a ficha.
+    if (data.ingredients !== undefined || data.trackStock === true) {
+      await prisma.$transaction([
+        prisma.productIngredient.deleteMany({ where: { productId: id, tenantId } }),
+        prisma.productIngredient.createMany({
+          data: nextTrackStock ? [] : lines.map((l) => ({ tenantId, productId: id, ingredientId: l.ingredientId, quantity: l.quantity })),
+        }),
+      ]);
+    }
+
     const product = await prisma.product.findFirst({
       where: { id, tenantId },
       include: {
         category: { select: { id: true, name: true, color: true } },
+        recipe: { select: { ingredientId: true, quantity: true, ingredient: { select: { name: true, unit: true } } } },
       },
     });
     if (!product) {
@@ -215,6 +286,11 @@ export class ProductService {
     tenantId: string,
     userId?: string
   ): Promise<void> {
+    const usedBy = await ProductService.recipesUsing(id, tenantId);
+    if (usedBy.length > 0) {
+      throw new AppError(`Este produto é matéria-prima da ficha técnica de: ${usedBy.join(", ")}. Remova-o da ficha antes de excluir.`, 409, ErrorCodes.CONFLICT);
+    }
+
     // updateMany com tenantId no where: defense in depth.
     const result = await prisma.product.updateMany({
       where: { id, tenantId, deletedAt: null },

@@ -87,11 +87,17 @@ export default function SaleDetailPage() {
             <div className="flex justify-between text-muted-foreground"><span>Desconto</span><span>- {formatCurrency(sale.discount)}</span></div>
             <div className="flex justify-between text-muted-foreground"><span>Frete</span><span>+ {formatCurrency(sale.shippingCost)}</span></div>
             <div className="flex justify-between pt-2 border-t border-border text-base font-bold text-foreground"><span>Total</span><span>{formatCurrency(sale.totalAmount)}</span></div>
+            {sale.tipAmount > 0 && (
+              <>
+                <div className="flex justify-between text-muted-foreground"><span>Gorjeta{sale.tipPercent ? ` (${sale.tipPercent}%)` : ""}</span><span>+ {formatCurrency(sale.tipAmount)}</span></div>
+                <div className="flex justify-between font-bold text-foreground"><span>Total a pagar</span><span>{formatCurrency(sale.totalAmount + sale.tipAmount)}</span></div>
+              </>
+            )}
             <div className="flex justify-between font-medium text-green-600 dark:text-green-400"><span>Lucro</span><span>{formatCurrency(sale.profit)}</span></div>
           </div>
 
           {sale.status === "PENDING" && (
-            <OpenSalePanel saleId={sale.id} total={sale.totalAmount} canCancel={canCancel} />
+            <OpenSalePanel saleId={sale.id} total={sale.totalAmount} base={sale.subtotal - sale.discount} tipPercent={sale.tipPercent} canCancel={canCancel} />
           )}
 
           {sale.notes && (

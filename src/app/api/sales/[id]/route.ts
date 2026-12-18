@@ -8,7 +8,11 @@ import { z } from "zod";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
 
 const actionSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("pay"), paymentMethod: z.enum(PAYMENT_METHODS, { message: "Informe a forma de pagamento" }) }),
+  z.object({
+    action: z.literal("pay"),
+    paymentMethod: z.enum(PAYMENT_METHODS, { message: "Informe a forma de pagamento" }),
+    tipPercent: z.number().min(0).max(100).optional(),
+  }),
   z.object({ action: z.literal("cancel") }),
   z.object({
     action: z.literal("addItems"),
@@ -47,7 +51,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     // Quem atende (cria vendas) pode receber e acrescentar itens; cancelar é de quem gerencia.
     requireCan(session, "sale", body.action === "cancel" ? "update" : "create");
     const sale =
-      body.action === "pay" ? await SaleService.payOpenSale(id, body.paymentMethod, tenantId, userId)
+      body.action === "pay" ? await SaleService.payOpenSale(id, body.paymentMethod, tenantId, userId, body.tipPercent)
       : body.action === "cancel" ? await SaleService.cancelOpenSale(id, tenantId, userId)
       : await SaleService.addItemsToOpenSale(id, body.items, tenantId, userId);
 

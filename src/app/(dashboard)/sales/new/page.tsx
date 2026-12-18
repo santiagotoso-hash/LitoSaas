@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { calcTip } from "@/lib/recipe";
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS } from "@/lib/payment-methods";
 import { CustomerFormModal, fetchCustomers } from "@/components/customers/CustomerFormModal";
 
@@ -44,6 +45,8 @@ export default function NewSalePage() {
   const [openSale, setOpenSale] = useState(false);
   const [discount, setDiscount] = useState("");
   const [shippingCost, setShippingCost] = useState("");
+  const [tipEnabled, setTipEnabled] = useState(false);
+  const [tipPercent, setTipPercent] = useState("10");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -74,6 +77,8 @@ export default function NewSalePage() {
   const discountValue = Number(discount) || 0;
   const shippingValue = Number(shippingCost) || 0;
   const total = subtotal - discountValue + shippingValue;
+  const tipPercentValue = tipEnabled ? Number(tipPercent) || 0 : 0;
+  const tipValue = calcTip(subtotal - discountValue, tipPercentValue);
   const profit = subtotal - cost - discountValue;
 
   async function handleSubmit(e: React.FormEvent) {
@@ -86,6 +91,7 @@ export default function NewSalePage() {
       }
     }
     if (discountValue > subtotal) return void toast.error("O desconto não pode ser maior que o subtotal");
+    if (tipEnabled && (tipPercentValue < 0 || tipPercentValue > 100)) return void toast.error("A gorjeta deve ficar entre 0% e 100%");
 
     setSaving(true);
     try {
@@ -100,6 +106,7 @@ export default function NewSalePage() {
           notes: notes.trim() || undefined,
           discount: discountValue,
           shippingCost: shippingValue,
+          tipPercent: tipEnabled ? tipPercentValue : undefined,
           items: rows.map((r) => ({
             productId: r.productId,
             quantity: Number(r.quantity),
@@ -234,6 +241,20 @@ export default function NewSalePage() {
             <span className={labelClass}>Frete (R$)</span>
             <input type="number" min="0" step="0.01" value={shippingCost} onChange={(e) => setShippingCost(e.target.value)} placeholder="0,00" className={inputClass} />
           </label>
+          <div className="md:col-span-2 flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
+              <input type="checkbox" checked={tipEnabled} onChange={(e) => setTipEnabled(e.target.checked)} />
+              Cobrar gorjeta
+            </label>
+            {tipEnabled && (
+              <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <input type="number" min="0" max="100" step="0.5" value={tipPercent} aria-label="Percentual da gorjeta"
+                  onChange={(e) => setTipPercent(e.target.value)}
+                  className="w-20 px-2 py-1.5 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50" />
+                % sobre o consumo = <strong className="text-foreground">{formatCurrency(tipValue)}</strong>
+              </label>
+            )}
+          </div>
           <label className="md:col-span-2">
             <span className={labelClass}>Observações</span>
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder="Opcional" className={inputClass} />
@@ -245,6 +266,12 @@ export default function NewSalePage() {
           <div className="flex justify-between text-muted-foreground"><span>Desconto</span><span>- {formatCurrency(discountValue)}</span></div>
           <div className="flex justify-between text-muted-foreground"><span>Frete</span><span>+ {formatCurrency(shippingValue)}</span></div>
           <div className="flex justify-between pt-2 border-t border-border text-base font-bold text-foreground"><span>Total</span><span>{formatCurrency(total)}</span></div>
+          {tipValue > 0 && (
+            <>
+              <div className="flex justify-between text-muted-foreground"><span>Gorjeta ({tipPercentValue}%)</span><span>+ {formatCurrency(tipValue)}</span></div>
+              <div className="flex justify-between font-bold text-foreground"><span>Total a pagar</span><span>{formatCurrency(total + tipValue)}</span></div>
+            </>
+          )}
           <div className={`flex justify-between font-medium ${profit < 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>
             <span>Lucro estimado</span><span>{formatCurrency(profit)}</span>
           </div>

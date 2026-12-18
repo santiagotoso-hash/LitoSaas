@@ -27,8 +27,16 @@ export interface Tenant extends PrismaTenant {
   };
 }
 
+export interface RecipeLineView {
+  ingredientId: string;
+  quantity: number;
+  ingredient: { name: string; unit: string };
+}
+
 export interface ProductWithCategory extends Omit<PrismaProduct, 'costPrice' | 'salePrice' | 'profitMargin'> {
   category?: Partial<PrismaCategory> | null;
+  /** Ficha técnica (matéria-prima por unidade vendida). */
+  recipe?: RecipeLineView[];
   costPrice: number;
   salePrice: number;
   profitMargin: number;
@@ -47,6 +55,8 @@ export interface CreateProductInput {
   name: string;
   /** false = preparado na hora, sem controle de estoque (padrão: true). */
   trackStock?: boolean;
+  /** Ficha técnica: só vale para produto preparado na hora. */
+  ingredients?: Array<{ ingredientId: string; quantity: number }>;
   categoryId?: string;
   description?: string;
   costPrice: number;
@@ -60,6 +70,8 @@ export interface CreateSaleInput {
   /** Obrigatória, exceto em venda em aberto (status PENDING). */
   paymentMethod?: PaymentMethod;
   label: string;
+  /** Gorjeta em % sobre o consumo (já sem desconto). */
+  tipPercent?: number;
   externalOrderId?: string;
   customerId?: string;
   customerName?: string;
@@ -76,7 +88,9 @@ export interface CreateSaleInput {
   status?: SaleStatus;
 }
 
-export interface SaleWithItems extends Omit<PrismaSale, 'subtotal' | 'discount' | 'shippingCost' | 'totalAmount' | 'totalCost' | 'profit'> {
+export interface SaleWithItems extends Omit<PrismaSale, 'subtotal' | 'discount' | 'shippingCost' | 'totalAmount' | 'totalCost' | 'profit' | 'tipAmount' | 'tipPercent'> {
+  tipAmount: number;
+  tipPercent: number | null;
   customer?: { phone: string | null; email: string | null } | null;
   items: Array<Omit<PrismaSaleItem, 'unitPrice' | 'unitCost' | 'totalPrice' | 'profit'> & { 
     product: { id: string; name: string };

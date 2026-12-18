@@ -3,6 +3,7 @@ import type { CreateSaleInput, SaleWithItems } from "@/types";
 import { planEnforcer } from "@/lib/plans/plan-enforcer";
 import { AppError, ErrorCodes } from "@/lib/errors";
 import { saleItemSchema, saleSchema } from "@/lib/validations";
+import { calcTip, recipeUnitCost } from "@/lib/recipe";
 import { z } from "zod";
 import { InventoryService } from "./inventory.service";
 import { NotificationService } from "./notification.service";
@@ -78,11 +79,11 @@ export class SaleService {
         for (const item of validated.items) {
           const product = await tx.product.findFirst({
             where: { id: item.productId, tenantId },
-            select: { costPrice: true, name: true },
+            select: { costPrice: true, name: true, recipe: { select: { quantity: true, ingredient: { select: { costPrice: true } } } } },
           });
           if (!product) throw new Error(`Produto não encontrado: ${item.productId}`);
 
-          const unitCost = Number(product.costPrice);
+          const unitCost = recipeUnitCost(product.recipe, Number(product.costPrice));
           const totalPrice = item.quantity * item.unitPrice;
           const profit = totalPrice - (item.quantity * unitCost);
           subtotal += totalPrice;
@@ -100,6 +101,8 @@ export class SaleService {
         const discount = validated.discount ?? 0;
         const shippingCost = validated.shippingCost ?? 0;
         const totalAmount = subtotal - discount + shippingCost;
+        const tipPercent = validated.tipPercent ?? 0;
+        const tipAmount = calcTip(subtotal - discount, tipPercent);
         const totalProfit = saleItemsData.reduce((sum, i) => sum + i.profit, 0) - discount;
 
         // Criar a venda
@@ -116,6 +119,8 @@ export class SaleService {
             subtotal,
             discount,
             shippingCost,
+            tipPercent: tipPercent > 0 ? tipPercent : null,
+            tipAmount,
             totalAmount,
             totalCost: subtotal - totalProfit,
             profit: totalProfit,
@@ -163,6 +168,8 @@ export class SaleService {
 
       return {
         ...newSale,
+        tipPercent: newSale.tipPercent === null ? null : Number(newSale.tipPercent),
+        tipAmount: Number(newSale.tipAmount),
         subtotal: Number(newSale.subtotal),
         discount: Number(newSale.discount),
         shippingCost: Number(newSale.shippingCost),
@@ -188,9 +195,7 @@ export class SaleService {
         customerName: sale.customerName,
       });
 
-      for (const item of data.items) {
-        await ProductService.checkAndNotifyLowStock(item.productId, tenantId);
-      }
+      await SaleService.notifyLowStock(data.items.map((i) => i.productId), tenantId);
     } catch (e) {
       console.error("⚠️ Falha em ações pós-venda:", e);
     }
@@ -203,12 +208,22 @@ export class SaleService {
    }
   }
 
+  /** Avisa estoque baixo dos produtos vendidos e da matéria-prima das fichas técnicas deles. */
+  private static async notifyLowStock(productIds: string[], tenantId: string) {
+    const ingredients = await prisma.productIngredient.findMany({
+      where: { tenantId, productId: { in: productIds } },
+      select: { ingredientId: true },
+    });
+    const all = new Set([...productIds, ...ingredients.map((i) => i.ingredientId)]);
+    for (const id of all) await ProductService.checkAndNotifyLowStock(id, tenantId);
+  }
+
   // ─── Venda em aberto (comanda): paga, cancela ou recebe mais itens depois ──
 
   private static async requireOpenSale(tx: Prisma.TransactionClient, id: string, tenantId: string) {
     const sale = await tx.sale.findFirst({
       where: { id, tenantId },
-      select: { id: true, status: true, discount: true, shippingCost: true, subtotal: true, profit: true, totalCost: true },
+      select: { id: true, status: true, discount: true, shippingCost: true, subtotal: true, profit: true, totalCost: true, tipPercent: true },
     });
     if (!sale) throw new AppError("Venda não encontrada", 404, ErrorCodes.NOT_FOUND);
     if (sale.status !== "PENDING") {
@@ -218,13 +233,18 @@ export class SaleService {
   }
 
   /** Recebe o pagamento de uma venda em aberto. O faturamento entra na data do recebimento. */
-  static async payOpenSale(id: string, paymentMethod: PaymentMethod, tenantId: string, userId?: string) {
+  static async payOpenSale(id: string, paymentMethod: PaymentMethod, tenantId: string, userId?: string, tipPercent?: number) {
     await prisma.$transaction(async (tx) => {
-      await SaleService.requireOpenSale(tx, id, tenantId);
+      const open = await SaleService.requireOpenSale(tx, id, tenantId);
+      // A gorjeta costuma ser decidida na hora de pagar: se veio um percentual, vale o novo.
+      const tip =
+        tipPercent === undefined
+          ? {}
+          : { tipPercent: tipPercent > 0 ? tipPercent : null, tipAmount: calcTip(Number(open.subtotal) - Number(open.discount), tipPercent) };
       // Condicional: dois cliques ao mesmo tempo só pagam uma vez.
       const { count } = await tx.sale.updateMany({
         where: { id, tenantId, status: "PENDING" },
-        data: { status: "PAID", paymentMethod, saleDate: new Date() },
+        data: { status: "PAID", paymentMethod, saleDate: new Date(), ...tip },
       });
       if (count !== 1) throw new AppError("Esta venda não está em aberto", 409, ErrorCodes.CONFLICT);
       await tx.activityLog.create({
@@ -244,11 +264,15 @@ export class SaleService {
       });
       if (count !== 1) throw new AppError("Esta venda não está em aberto", 409, ErrorCodes.CONFLICT);
 
-      const items = await tx.saleItem.findMany({ where: { saleId: id }, select: { productId: true, quantity: true } });
-      for (const item of items) {
+      // Devolve exatamente o que saiu do estoque (produto ou matéria-prima da ficha técnica).
+      const exits = await tx.stockExit.findMany({
+        where: { tenantId, referenceId: id, reason: "SALE" },
+        select: { productId: true, quantity: true },
+      });
+      for (const exit of exits) {
         await tx.product.updateMany({
-          where: { id: item.productId, tenantId, trackStock: true },
-          data: { stockQuantity: { increment: item.quantity } },
+          where: { id: exit.productId, tenantId, trackStock: true },
+          data: { stockQuantity: { increment: exit.quantity } },
         });
       }
       // As saídas de estoque dessa venda deixam de existir no histórico.
@@ -276,11 +300,11 @@ export class SaleService {
       for (const item of parsed) {
         const product = await tx.product.findFirst({
           where: { id: item.productId, tenantId, deletedAt: null },
-          select: { costPrice: true },
+          select: { costPrice: true, recipe: { select: { quantity: true, ingredient: { select: { costPrice: true } } } } },
         });
         if (!product) throw new AppError("Produto não encontrado", 404, ErrorCodes.NOT_FOUND);
 
-        const unitCost = Number(product.costPrice);
+        const unitCost = recipeUnitCost(product.recipe, Number(product.costPrice));
         const totalPrice = item.quantity * item.unitPrice;
         const profit = totalPrice - item.quantity * unitCost;
         addedSubtotal += totalPrice;
@@ -305,6 +329,8 @@ export class SaleService {
           totalAmount: subtotal - Number(sale.discount) + Number(sale.shippingCost),
           profit,
           totalCost: subtotal - Number(sale.discount) - profit,
+          // Com gorjeta percentual, ela acompanha o novo consumo.
+          ...(sale.tipPercent !== null ? { tipAmount: calcTip(subtotal - Number(sale.discount), Number(sale.tipPercent)) } : {}),
         },
       });
       await tx.activityLog.create({
@@ -313,7 +339,7 @@ export class SaleService {
     });
 
     try {
-      for (const item of parsed) await ProductService.checkAndNotifyLowStock(item.productId, tenantId);
+      await SaleService.notifyLowStock(parsed.map((i) => i.productId), tenantId);
     } catch (e) {
       console.error("⚠️ Falha em ações pós-venda:", e);
     }
@@ -377,6 +403,8 @@ export class SaleService {
     return {
       sales: sales.map((s) => ({
         ...s,
+        tipPercent: s.tipPercent === null ? null : Number(s.tipPercent),
+        tipAmount: Number(s.tipAmount),
         subtotal: Number(s.subtotal),
         discount: Number(s.discount),
         shippingCost: Number(s.shippingCost),
@@ -410,6 +438,8 @@ export class SaleService {
     if (!sale) return null;
     return {
       ...sale,
+      tipPercent: sale.tipPercent === null ? null : Number(sale.tipPercent),
+      tipAmount: Number(sale.tipAmount),
       subtotal: Number(sale.subtotal),
       discount: Number(sale.discount),
       shippingCost: Number(sale.shippingCost),

@@ -41,3 +41,21 @@ describe("productSchema: preparado na hora", () => {
     expect(productSchema.parse({ ...base, trackStock: false }).trackStock).toBe(false);
   });
 });
+
+describe("ficha técnica e gorjeta", () => {
+  it("aceita ficha técnica com quantidades inteiras", () => {
+    const r = productSchema.safeParse({ name: "Pizza", costPrice: 0, salePrice: 40, stockQuantity: 0, trackStock: false, ingredients: [{ ingredientId: "a", quantity: 200 }] });
+    expect(r.success).toBe(true);
+  });
+  it("recusa quantidade fracionada ou zero na ficha", () => {
+    const mk = (quantity: number) => productSchema.safeParse({ name: "Pizza", costPrice: 0, salePrice: 40, stockQuantity: 0, ingredients: [{ ingredientId: "a", quantity }] }).success;
+    expect(mk(0.5)).toBe(false);
+    expect(mk(0)).toBe(false);
+  });
+  it("gorjeta fica entre 0 e 100%", () => {
+    const sale = { items: [{ productId: "p1", quantity: 1, unitPrice: 10 }], label: "Mesa 1", paymentMethod: "PIX" as const };
+    expect(saleSchema.safeParse({ ...sale, tipPercent: 10 }).success).toBe(true);
+    expect(saleSchema.safeParse({ ...sale, tipPercent: 101 }).success).toBe(false);
+    expect(saleSchema.safeParse({ ...sale, tipPercent: -1 }).success).toBe(false);
+  });
+});

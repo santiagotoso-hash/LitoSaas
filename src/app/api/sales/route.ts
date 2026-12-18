@@ -23,6 +23,7 @@ const createSaleSchema = z.object({
   items: z.array(saleItemSchema).min(1, "Informe pelo menos um item"),
   discount: z.number().min(0).optional(),
   shippingCost: z.number().min(0).optional(),
+  tipPercent: z.number().min(0).max(100).optional(),
   notes: z.string().optional(),
   saleDate: z.string().optional(),
   status: z.enum(["PENDING", "PAID", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"]).optional(),
