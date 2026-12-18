@@ -166,7 +166,7 @@ export default function ReportsPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted/40">
-                  {["#", "Produto", "SKU", "Qtd. Vendida", "Receita"].map((h) => (
+                  {["#", "Produto", "Qtd. Vendida", "Receita"].map((h) => (
                     <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">{h}</th>
                   ))}
                 </tr>
@@ -177,11 +177,10 @@ export default function ReportsPage() {
                 ) : topRows.length === 0 ? (
                   <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">Nenhum dado</td></tr>
                 ) : (
-                  topRows.map((p: { productId: string; productName: string; sku: string; totalQuantity: number; totalRevenue: number }, i: number) => (
+                  topRows.map((p: { productId: string; productName: string; totalQuantity: number; totalRevenue: number }, i: number) => (
                     <tr key={p.productId} className="hover:bg-muted/30">
                       <td className="px-4 py-3 font-bold text-muted-foreground">#{i + 1}</td>
                       <td className="px-4 py-3 font-medium text-foreground">{p.productName}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{p.sku}</td>
                       <td className="px-4 py-3 text-indigo-600 dark:text-indigo-400 font-bold">{p.totalQuantity}</td>
                       <td className="px-4 py-3 font-semibold text-foreground">{formatCurrency(p.totalRevenue)}</td>
                     </tr>

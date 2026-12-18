@@ -62,16 +62,16 @@ async function main() {
 
   // ─── 4. Produtos (10 itens de festa) ──────────────────────
   const products = await Promise.all([
-    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catTubetes.id, name: "Tubete 30cm Rosa Perolado", sku: "TUB-30-ROSA", costPrice: 1.80, salePrice: 3.50, profitMargin: 48.57, stockQuantity: 120, minStockLevel: 20, unit: "un" } }),
-    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catTubetes.id, name: "Tubete 30cm Azul Royal", sku: "TUB-30-AZUL", costPrice: 1.80, salePrice: 3.50, profitMargin: 48.57, stockQuantity: 85, minStockLevel: 20, unit: "un" } }),
-    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catTubetes.id, name: "Tubete 13cm Mix de Cores", sku: "TUB-13-MIX", costPrice: 0.90, salePrice: 2.00, profitMargin: 55.00, stockQuantity: 3, minStockLevel: 30, unit: "un" } }),
-    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catCaixinhas.id, name: "Caixinha Coração Branca P4", sku: "CX-COR-P4-BCO", costPrice: 1.50, salePrice: 4.00, profitMargin: 62.50, stockQuantity: 60, minStockLevel: 15, unit: "un" } }),
-    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catCaixinhas.id, name: "Caixinha Cubo Kraft Natural", sku: "CX-CUBO-KFT", costPrice: 1.20, salePrice: 3.00, profitMargin: 60.00, stockQuantity: 0, minStockLevel: 10, unit: "un" } }),
-    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catCaixinhas.id, name: "Caixinha Malinha Rosa Gold", sku: "CX-MAL-ROSA", costPrice: 2.00, salePrice: 5.50, profitMargin: 63.64, stockQuantity: 45, minStockLevel: 10, unit: "un" } }),
-    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catTags.id, name: "Tag Circular Arte Festa 12un", sku: "TAG-CIRC-12", costPrice: 2.50, salePrice: 5.50, profitMargin: 54.55, stockQuantity: 28, minStockLevel: 15, unit: "pacote" } }),
-    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catTags.id, name: "Tag Borboleta com Furo 20un", sku: "TAG-BORB-20", costPrice: 3.00, salePrice: 7.00, profitMargin: 57.14, stockQuantity: 40, minStockLevel: 10, unit: "pacote" } }),
-    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catKits.id, name: "Kit Lembrancinhas Festa 30 peças", sku: "KIT-FESTA-30", costPrice: 18.00, salePrice: 45.00, profitMargin: 60.00, stockQuantity: 15, minStockLevel: 5, unit: "kit" } }),
-    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catKits.id, name: "Kit Tubetes + Tags 50un", sku: "KIT-TUB-TAG-50", costPrice: 22.00, salePrice: 55.00, profitMargin: 60.00, stockQuantity: 8, minStockLevel: 5, unit: "kit" } }),
+    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catTubetes.id, name: "Tubete 30cm Rosa Perolado", costPrice: 1.80, salePrice: 3.50, profitMargin: 48.57, stockQuantity: 120, minStockLevel: 20, unit: "un" } }),
+    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catTubetes.id, name: "Tubete 30cm Azul Royal", costPrice: 1.80, salePrice: 3.50, profitMargin: 48.57, stockQuantity: 85, minStockLevel: 20, unit: "un" } }),
+    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catTubetes.id, name: "Tubete 13cm Mix de Cores", costPrice: 0.90, salePrice: 2.00, profitMargin: 55.00, stockQuantity: 3, minStockLevel: 30, unit: "un" } }),
+    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catCaixinhas.id, name: "Caixinha Coração Branca P4", costPrice: 1.50, salePrice: 4.00, profitMargin: 62.50, stockQuantity: 60, minStockLevel: 15, unit: "un" } }),
+    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catCaixinhas.id, name: "Caixinha Cubo Kraft Natural", costPrice: 1.20, salePrice: 3.00, profitMargin: 60.00, stockQuantity: 0, minStockLevel: 10, unit: "un" } }),
+    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catCaixinhas.id, name: "Caixinha Malinha Rosa Gold", costPrice: 2.00, salePrice: 5.50, profitMargin: 63.64, stockQuantity: 45, minStockLevel: 10, unit: "un" } }),
+    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catTags.id, name: "Tag Circular Arte Festa 12un", costPrice: 2.50, salePrice: 5.50, profitMargin: 54.55, stockQuantity: 28, minStockLevel: 15, unit: "pacote" } }),
+    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catTags.id, name: "Tag Borboleta com Furo 20un", costPrice: 3.00, salePrice: 7.00, profitMargin: 57.14, stockQuantity: 40, minStockLevel: 10, unit: "pacote" } }),
+    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catKits.id, name: "Kit Lembrancinhas Festa 30 peças", costPrice: 18.00, salePrice: 45.00, profitMargin: 60.00, stockQuantity: 15, minStockLevel: 5, unit: "kit" } }),
+    prisma.product.create({ data: { tenantId: tenant.id, categoryId: catKits.id, name: "Kit Tubetes + Tags 50un", costPrice: 22.00, salePrice: 55.00, profitMargin: 60.00, stockQuantity: 8, minStockLevel: 5, unit: "kit" } }),
   ]);
   console.log(`✅ ${products.length} produtos criados`);
 

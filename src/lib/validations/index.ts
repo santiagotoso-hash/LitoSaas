@@ -19,7 +19,6 @@ export const passwordSchema = z
 
 export const productSchema = z.object({
   name: z.string().min(2, "Nome deve ter pelo menos 2 caracteres"),
-  sku: z.string().min(1, "SKU é obrigatório"),
   categoryId: z.string().optional(),
   description: z.string().optional(),
   costPrice: z.number().min(0),
@@ -37,16 +36,20 @@ export const saleItemSchema = z.object({
 
 export const saleSchema = z.object({
   items: z.array(saleItemSchema).min(1, "A venda deve ter pelo menos um item"),
+  label: z.string().trim().min(1, "Informe a identificação da venda (mesa, nome...)").max(60, "Identificação muito longa (máx. 60 caracteres)"),
   customerId: z.string().optional(),
   customerName: z.string().optional(),
   customerEmail: z.string().email().optional().or(z.literal("")),
   discount: z.number().min(0).default(0),
   shippingCost: z.number().min(0).default(0),
-  paymentMethod: z.enum(PAYMENT_METHODS),
+  paymentMethod: z.enum(PAYMENT_METHODS).optional(),
   status: z.enum(["PENDING", "PAID", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"]).default("PAID"),
   notes: z.string().optional(),
   saleDate: z.date().optional(),
   externalOrderId: z.string().optional(),
+}).refine((sale) => sale.status === "PENDING" || sale.paymentMethod, {
+  message: "Informe a forma de pagamento",
+  path: ["paymentMethod"],
 });
 
 export const userSchema = z.object({

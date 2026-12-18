@@ -75,7 +75,7 @@ describe("InsightsService.getProfitRanking", () => {
     expect(result.bottom[0].productId).toBe("p6");
   });
 
-  it("filtra vendas CANCELLED/REFUNDED via where da query", async () => {
+  it("filtra vendas CANCELLED/REFUNDED e vendas em aberto (PENDING) via where da query", async () => {
     mockedPrisma.saleItem.groupBy.mockResolvedValue([]);
 
     await InsightsService.getProfitRanking("tenant-1");
@@ -83,7 +83,7 @@ describe("InsightsService.getProfitRanking", () => {
     const callArg = mockedPrisma.saleItem.groupBy.mock.calls[0]![0] as {
       where: { sale: { status: { notIn: string[] } } };
     };
-    expect(callArg.where.sale.status.notIn).toEqual(["CANCELLED", "REFUNDED"]);
+    expect(callArg.where.sale.status.notIn).toEqual(["CANCELLED", "REFUNDED", "PENDING"]);
   });
 
   it("retorna hasData=false com 0 vendas", async () => {

@@ -14,7 +14,8 @@ const saleItemSchema = z.object({
 });
 
 const createSaleSchema = z.object({
-  paymentMethod: z.enum(PAYMENT_METHODS, { message: "Informe a forma de pagamento" }),
+  paymentMethod: z.enum(PAYMENT_METHODS, { message: "Informe a forma de pagamento" }).optional(),
+  label: z.string().trim().min(1, "Informe a identificação da venda (mesa, nome...)").max(60, "Identificação muito longa (máx. 60 caracteres)"),
   externalOrderId: z.string().optional(),
   customerId: z.string().min(1).optional(),
   customerName: z.string().optional(),

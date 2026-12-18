@@ -2,12 +2,13 @@ import prisma from "@/lib/db";
 import type { CreateSaleInput, SaleWithItems } from "@/types";
 import { planEnforcer } from "@/lib/plans/plan-enforcer";
 import { AppError, ErrorCodes } from "@/lib/errors";
-import { saleSchema } from "@/lib/validations";
+import { saleItemSchema, saleSchema } from "@/lib/validations";
+import { z } from "zod";
 import { InventoryService } from "./inventory.service";
 import { NotificationService } from "./notification.service";
 import { ProductService } from "./product.service";
 import { safePercentage } from "@/utils/math";
-import type { Prisma } from "@prisma/client";
+import type { PaymentMethod, Prisma } from "@prisma/client";
 
 export class SaleService {
   static async createSale(
@@ -16,7 +17,11 @@ export class SaleService {
     userId?: string
   ): Promise<SaleWithItems> {
     try {
-      const validated = saleSchema.parse(data);
+      const check = saleSchema.safeParse(data);
+      if (!check.success) {
+        throw new AppError(check.error.issues[0].message, 400, ErrorCodes.VALIDATION_ERROR);
+      }
+      const validated = check.data;
       
       await planEnforcer.checkSalesMonthLimit(tenantId);
 
@@ -104,6 +109,7 @@ export class SaleService {
             userId,
             paymentMethod: validated.paymentMethod,
             externalOrderId: validated.externalOrderId,
+            label: validated.label,
             customerId: customer?.id,
             customerName: customer?.name ?? validated.customerName,
             customerEmail: customer ? customer.email : validated.customerEmail,
@@ -119,7 +125,7 @@ export class SaleService {
             items: { create: saleItemsData },
           },
           include: {
-            items: { include: { product: { select: { id: true, name: true, sku: true } } } },
+            items: { include: { product: { select: { id: true, name: true } } } },
           },
         });
 
@@ -197,6 +203,123 @@ export class SaleService {
    }
   }
 
+  // ─── Venda em aberto (comanda): paga, cancela ou recebe mais itens depois ──
+
+  private static async requireOpenSale(tx: Prisma.TransactionClient, id: string, tenantId: string) {
+    const sale = await tx.sale.findFirst({
+      where: { id, tenantId },
+      select: { id: true, status: true, discount: true, shippingCost: true, subtotal: true, profit: true, totalCost: true },
+    });
+    if (!sale) throw new AppError("Venda não encontrada", 404, ErrorCodes.NOT_FOUND);
+    if (sale.status !== "PENDING") {
+      throw new AppError("Esta venda não está em aberto", 409, ErrorCodes.CONFLICT);
+    }
+    return sale;
+  }
+
+  /** Recebe o pagamento de uma venda em aberto. O faturamento entra na data do recebimento. */
+  static async payOpenSale(id: string, paymentMethod: PaymentMethod, tenantId: string, userId?: string) {
+    await prisma.$transaction(async (tx) => {
+      await SaleService.requireOpenSale(tx, id, tenantId);
+      // Condicional: dois cliques ao mesmo tempo só pagam uma vez.
+      const { count } = await tx.sale.updateMany({
+        where: { id, tenantId, status: "PENDING" },
+        data: { status: "PAID", paymentMethod, saleDate: new Date() },
+      });
+      if (count !== 1) throw new AppError("Esta venda não está em aberto", 409, ErrorCodes.CONFLICT);
+      await tx.activityLog.create({
+        data: { tenantId, userId, action: "PAY_OPEN_SALE", entity: "Sale", entityId: id, details: { paymentMethod } },
+      });
+    });
+    return SaleService.getSaleById(id, tenantId);
+  }
+
+  /** Cancela uma venda em aberto e devolve os itens ao estoque. */
+  static async cancelOpenSale(id: string, tenantId: string, userId?: string) {
+    await prisma.$transaction(async (tx) => {
+      await SaleService.requireOpenSale(tx, id, tenantId);
+      const { count } = await tx.sale.updateMany({
+        where: { id, tenantId, status: "PENDING" },
+        data: { status: "CANCELLED" },
+      });
+      if (count !== 1) throw new AppError("Esta venda não está em aberto", 409, ErrorCodes.CONFLICT);
+
+      const items = await tx.saleItem.findMany({ where: { saleId: id }, select: { productId: true, quantity: true } });
+      for (const item of items) {
+        await tx.product.updateMany({
+          where: { id: item.productId, tenantId },
+          data: { stockQuantity: { increment: item.quantity } },
+        });
+      }
+      // As saídas de estoque dessa venda deixam de existir no histórico.
+      await tx.stockExit.deleteMany({ where: { tenantId, referenceId: id, reason: "SALE" } });
+      await tx.activityLog.create({
+        data: { tenantId, userId, action: "CANCEL_OPEN_SALE", entity: "Sale", entityId: id },
+      });
+    });
+    return SaleService.getSaleById(id, tenantId);
+  }
+
+  /** Acrescenta produtos a uma venda em aberto (a mesa pediu mais). Baixa o estoque na hora. */
+  static async addItemsToOpenSale(
+    id: string,
+    items: Array<{ productId: string; quantity: number; unitPrice: number }>,
+    tenantId: string,
+    userId?: string
+  ) {
+    const parsed = z.array(saleItemSchema).min(1, "Informe pelo menos um item").parse(items);
+    await prisma.$transaction(async (tx) => {
+      const sale = await SaleService.requireOpenSale(tx, id, tenantId);
+      let addedSubtotal = 0;
+      let addedProfit = 0;
+
+      for (const item of parsed) {
+        const product = await tx.product.findFirst({
+          where: { id: item.productId, tenantId, deletedAt: null },
+          select: { costPrice: true },
+        });
+        if (!product) throw new AppError("Produto não encontrado", 404, ErrorCodes.NOT_FOUND);
+
+        const unitCost = Number(product.costPrice);
+        const totalPrice = item.quantity * item.unitPrice;
+        const profit = totalPrice - item.quantity * unitCost;
+        addedSubtotal += totalPrice;
+        addedProfit += profit;
+
+        const saleItem = await tx.saleItem.create({
+          data: { saleId: id, productId: item.productId, quantity: item.quantity, unitPrice: item.unitPrice, unitCost, totalPrice, profit },
+        });
+        await InventoryService.processStockExit(
+          { productId: item.productId, quantity: item.quantity, saleItemId: saleItem.id, reason: "SALE", referenceId: id },
+          tenantId,
+          tx
+        );
+      }
+
+      const subtotal = Number(sale.subtotal) + addedSubtotal;
+      const profit = Number(sale.profit) + addedProfit;
+      await tx.sale.update({
+        where: { id },
+        data: {
+          subtotal,
+          totalAmount: subtotal - Number(sale.discount) + Number(sale.shippingCost),
+          profit,
+          totalCost: subtotal - Number(sale.discount) - profit,
+        },
+      });
+      await tx.activityLog.create({
+        data: { tenantId, userId, action: "ADD_ITEMS_OPEN_SALE", entity: "Sale", entityId: id, details: { itemCount: parsed.length } },
+      });
+    });
+
+    try {
+      for (const item of parsed) await ProductService.checkAndNotifyLowStock(item.productId, tenantId);
+    } catch (e) {
+      console.error("⚠️ Falha em ações pós-venda:", e);
+    }
+    return SaleService.getSaleById(id, tenantId);
+  }
+
   static async getSales(
     tenantId: string,
     options?: {
@@ -226,6 +349,7 @@ export class SaleService {
       ...(search
         ? {
             OR: [
+              { label: { contains: search, mode: "insensitive" } },
               { customerName: { contains: search, mode: "insensitive" } },
               { externalOrderId: { contains: search, mode: "insensitive" } },
             ],
@@ -239,7 +363,7 @@ export class SaleService {
         include: {
           items: {
             include: {
-              product: { select: { id: true, name: true, sku: true } },
+              product: { select: { id: true, name: true } },
             },
           },
         },
@@ -278,7 +402,7 @@ export class SaleService {
         customer: { select: { phone: true, email: true } },
         items: {
           include: {
-            product: { select: { id: true, name: true, sku: true } },
+            product: { select: { id: true, name: true } },
           },
         },
       },
@@ -309,9 +433,9 @@ export class SaleService {
     const endOfPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
     const startOfDay = new Date(now.toDateString());
 
-    const [monthSales, prevMonthSales, todaySales] = await prisma.$transaction([
+    const [monthSales, prevMonthSales, todaySales, openSales] = await prisma.$transaction([
       prisma.sale.aggregate({
-        where: { tenantId, saleDate: { gte: startOfMonth }, status: { notIn: ["CANCELLED", "REFUNDED"] } },
+        where: { tenantId, saleDate: { gte: startOfMonth }, status: { notIn: ["CANCELLED", "REFUNDED", "PENDING"] } },
         _sum: { totalAmount: true, profit: true },
         _count: true,
       }),
@@ -319,12 +443,17 @@ export class SaleService {
         where: {
           tenantId,
           saleDate: { gte: startOfPrevMonth, lte: endOfPrevMonth },
-          status: { notIn: ["CANCELLED", "REFUNDED"] },
+          status: { notIn: ["CANCELLED", "REFUNDED", "PENDING"] },
         },
         _sum: { totalAmount: true, profit: true },
       }),
       prisma.sale.count({
-        where: { tenantId, saleDate: { gte: startOfDay } },
+        where: { tenantId, saleDate: { gte: startOfDay }, status: { notIn: ["CANCELLED", "REFUNDED", "PENDING"] } },
+      }),
+      prisma.sale.aggregate({
+        where: { tenantId, status: "PENDING" },
+        _sum: { totalAmount: true },
+        _count: true,
       }),
     ]);
 
@@ -340,6 +469,8 @@ export class SaleService {
       monthlyRevenue,
       monthlyProfit,
       todaySales,
+      openSalesCount: openSales._count,
+      openSalesAmount: Number(openSales._sum.totalAmount ?? 0),
       monthSalesCount: monthSales._count,
       revenueChange,
       profitChange,
@@ -356,7 +487,7 @@ export class SaleService {
       where: {
         tenantId,
         saleDate: { gte: from },
-        status: { notIn: ["CANCELLED", "REFUNDED"] },
+        status: { notIn: ["CANCELLED", "REFUNDED", "PENDING"] },
       },
       select: { saleDate: true, totalAmount: true, profit: true },
       orderBy: { saleDate: "asc" },
@@ -392,7 +523,7 @@ export class SaleService {
       by: ["paymentMethod"],
       where: {
         tenantId,
-        status: { notIn: ["CANCELLED", "REFUNDED"] },
+        status: { notIn: ["CANCELLED", "REFUNDED", "PENDING"] },
       },
       _count: true,
       _sum: { totalAmount: true },

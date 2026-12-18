@@ -10,7 +10,7 @@ async function fetchProducts() {
   const res = await fetch("/api/products?limit=100");
   if (!res.ok) throw new Error("Erro");
   const data = await res.json();
-  return data.data as { id: string; name: string; sku: string; stockQuantity: number; costPrice: number }[];
+  return data.data as { id: string; name: string; stockQuantity: number; costPrice: number }[];
 }
 
 async function fetchEntries(params: Record<string, string>) {
@@ -84,7 +84,7 @@ export default function EntriesPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/40">
-                {["Produto", "SKU", "Quantidade", "Custo Unit.", "Total", "Custo Médio Após", "Fornecedor", "Data"].map((h) => (
+                {["Produto", "Quantidade", "Custo Unit.", "Total", "Custo Médio Após", "Fornecedor", "Data"].map((h) => (
                   <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">{h}</th>
                 ))}
               </tr>
@@ -101,7 +101,7 @@ export default function EntriesPage() {
               ) : (
                 entries.map((e: {
                   id: string;
-                  product: { name: string; sku: string };
+                  product: { name: string };
                   quantity: number;
                   unitCost: number | string;
                   totalCost: number | string;
@@ -111,7 +111,6 @@ export default function EntriesPage() {
                 }) => (
                   <tr key={e.id} className="hover:bg-muted/30 transition-colors">
                     <td className="px-4 py-3 font-medium text-foreground">{e.product.name}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{e.product.sku}</td>
                     <td className="px-4 py-3 text-green-600 dark:text-green-400 font-bold">+{e.quantity}</td>
                     <td className="px-4 py-3">{formatCurrency(e.unitCost)}</td>
                     <td className="px-4 py-3">{formatCurrency(e.totalCost)}</td>
@@ -138,7 +137,7 @@ export default function EntriesPage() {
                   className="w-full mt-1 px-3 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50">
                   <option value="">Selecione...</option>
                   {products?.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name} ({p.sku}) — {p.stockQuantity} em estoque</option>
+                    <option key={p.id} value={p.id}>{p.name} — {p.stockQuantity} em estoque</option>
                   ))}
                 </select>
               </div>

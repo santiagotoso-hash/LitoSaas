@@ -28,7 +28,6 @@ export class ProductService {
         ? {
             OR: [
               { name: { contains: search, mode: "insensitive" as const } },
-              { sku: { contains: search, mode: "insensitive" as const } },
             ],
           }
         : {}),
@@ -96,19 +95,12 @@ export class ProductService {
     try {
       await planEnforcer.checkProductLimit(tenantId);
 
-      // Verificar SKU único por tenant
-      const existing = await prisma.product.findFirst({
-        where: { tenantId, sku: validated.sku, deletedAt: null },
-      });
-      if (existing) throw new AppError("SKU já existe neste tenant", 409, ErrorCodes.CONFLICT);
-
       const profitMargin = calculateProfitMargin(validated.costPrice, validated.salePrice);
 
       const product = await prisma.product.create({
         data: {
           tenantId,
           name: validated.name,
-          sku: validated.sku,
           categoryId: validated.categoryId,
           description: validated.description,
           costPrice: validated.costPrice,
@@ -131,7 +123,7 @@ export class ProductService {
           action: "CREATE",
           entity: "Product",
           entityId: product.id,
-          details: { name: product.name, sku: product.sku },
+          details: { name: product.name },
         },
       });
 
@@ -159,13 +151,6 @@ export class ProductService {
     });
     if (!existing) throw new AppError("Produto não encontrado", 404, ErrorCodes.NOT_FOUND);
 
-    if (data.sku && data.sku !== existing.sku) {
-      const skuExists = await prisma.product.findFirst({
-        where: { tenantId, sku: data.sku, deletedAt: null, id: { not: id } },
-      });
-      if (skuExists) throw new AppError("SKU já existe neste tenant", 409, ErrorCodes.CONFLICT);
-    }
-
     const costPrice = data.costPrice ?? Number(existing.costPrice);
     const salePrice = data.salePrice ?? Number(existing.salePrice);
     const profitMargin = calculateProfitMargin(costPrice, salePrice);
@@ -175,7 +160,6 @@ export class ProductService {
     // e este update, o tenantId do registro não pode ter mudado.
     const updateData = {
       ...(data.name ? { name: data.name } : {}),
-      ...(data.sku ? { sku: data.sku } : {}),
       ...(data.categoryId !== undefined ? { categoryId: data.categoryId } : {}),
       ...(data.description !== undefined ? { description: data.description } : {}),
       ...(data.costPrice !== undefined ? { costPrice: data.costPrice } : {}),
@@ -254,7 +238,7 @@ export class ProductService {
   ): Promise<void> {
     const product = await prisma.product.findFirst({
       where: { id: productId, tenantId },
-      select: { id: true, name: true, sku: true, stockQuantity: true, minStockLevel: true },
+      select: { id: true, name: true, stockQuantity: true, minStockLevel: true },
     });
     if (!product) return;
 
@@ -273,9 +257,9 @@ export class ProductService {
           tenantId,
           type: "OUT_OF_STOCK",
           title: "Produto sem estoque",
-          message: `O produto "${product.name}" (${product.sku}) está sem estoque.`,
+          message: `O produto "${product.name}" está sem estoque.`,
           link: "/products",
-          metadata: { productId, sku: product.sku },
+          metadata: { productId },
         });
       }
     } else if (product.stockQuantity <= product.minStockLevel) {
@@ -294,7 +278,7 @@ export class ProductService {
           title: "Estoque baixo",
           message: `O produto "${product.name}" está com apenas ${product.stockQuantity} unidade(s) em estoque (mínimo: ${product.minStockLevel}).`,
           link: "/products",
-          metadata: { productId, sku: product.sku, quantity: product.stockQuantity },
+          metadata: { productId, quantity: product.stockQuantity },
         });
       }
     }

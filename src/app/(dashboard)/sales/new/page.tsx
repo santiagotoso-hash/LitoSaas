@@ -13,7 +13,6 @@ import { CustomerFormModal, fetchCustomers } from "@/components/customers/Custom
 type ProductOption = {
   id: string;
   name: string;
-  sku: string;
   stockQuantity: number;
   costPrice: number;
   salePrice: number;
@@ -39,8 +38,9 @@ export default function NewSalePage() {
   const [rows, setRows] = useState<Row[]>([{ key: 0, productId: "", quantity: "1", unitPrice: "" }]);
   const [customerId, setCustomerId] = useState("");
   const [showCustomerModal, setShowCustomerModal] = useState(false);
+  const [label, setLabel] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
-  const [status, setStatus] = useState("PAID");
+  const [openSale, setOpenSale] = useState(false);
   const [discount, setDiscount] = useState("");
   const [shippingCost, setShippingCost] = useState("");
   const [notes, setNotes] = useState("");
@@ -92,8 +92,9 @@ export default function NewSalePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          paymentMethod,
-          status,
+          label: label.trim(),
+          paymentMethod: openSale ? undefined : paymentMethod,
+          status: openSale ? "PENDING" : "PAID",
           customerId: customerId || undefined,
           notes: notes.trim() || undefined,
           discount: discountValue,
@@ -107,7 +108,7 @@ export default function NewSalePage() {
       });
       const result = await res.json();
       if (!result.success) throw new Error(result.error);
-      toast.success("Venda registrada! Estoque atualizado.");
+      toast.success(openSale ? "Venda aberta! Estoque atualizado. Receba o pagamento quando o cliente pagar." : "Venda registrada! Estoque atualizado.");
       for (const key of ["sales", "products", "products-list", "products-for-sale"]) {
         queryClient.invalidateQueries({ queryKey: [key] });
       }
@@ -153,7 +154,7 @@ export default function NewSalePage() {
                     {products?.map((p) => (
                       <option key={p.id} value={p.id}
                         disabled={p.id !== row.productId && (p.stockQuantity === 0 || rows.some((r) => r.productId === p.id))}>
-                        {p.name} ({p.sku}) — {p.stockQuantity === 0 ? "sem estoque" : `${p.stockQuantity} em estoque`}
+                        {p.name} — {p.stockQuantity === 0 ? "sem estoque" : `${p.stockQuantity} em estoque`}
                       </option>
                     ))}
                   </select>
@@ -201,22 +202,29 @@ export default function NewSalePage() {
               <Plus className="w-4 h-4" /> Novo cliente
             </button>
           </div>
-          <label>
-            <span className={labelClass}>Forma de pagamento *</span>
-            <select required value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className={inputClass}>
-              <option value="">Selecione...</option>
-              {PAYMENT_METHODS.map((value) => <option key={value} value={value}>{PAYMENT_METHOD_LABELS[value]}</option>)}
-            </select>
+          <label className="md:col-span-2">
+            <span className={labelClass}>Identificação da venda *</span>
+            <input required maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)}
+              placeholder="Ex.: Mesa 5, João, Pedido do balcão" className={inputClass} />
           </label>
-          <label>
-            <span className={labelClass}>Status</span>
-            <select value={status} onChange={(e) => setStatus(e.target.value)} className={inputClass}>
-              <option value="PAID">Pago</option>
-              <option value="PENDING">Pendente</option>
-              <option value="SHIPPED">Enviado</option>
-              <option value="DELIVERED">Entregue</option>
-            </select>
+          <label className="md:col-span-2 flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" checked={openSale} onChange={(e) => setOpenSale(e.target.checked)} className="mt-1" />
+            <span className="text-sm text-foreground">
+              Deixar em aberto (receber depois)
+              <span className="block text-xs text-muted-foreground">
+                O estoque já é baixado, mas a venda só entra no faturamento quando você receber o pagamento.
+              </span>
+            </span>
           </label>
+          {!openSale && (
+            <label className="md:col-span-2">
+              <span className={labelClass}>Forma de pagamento *</span>
+              <select required value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className={inputClass}>
+                <option value="">Selecione...</option>
+                {PAYMENT_METHODS.map((value) => <option key={value} value={value}>{PAYMENT_METHOD_LABELS[value]}</option>)}
+              </select>
+            </label>
+          )}
           <label>
             <span className={labelClass}>Desconto (R$)</span>
             <input type="number" min="0" step="0.01" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0,00" className={inputClass} />
@@ -245,7 +253,7 @@ export default function NewSalePage() {
           <Link href="/sales" className="px-4 py-2 text-sm border border-border rounded-lg hover:bg-muted">Cancelar</Link>
           <button type="submit" disabled={saving || isLoading}
             className="px-4 py-2 text-sm bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 disabled:opacity-60">
-            {saving ? "Registrando..." : "Registrar venda"}
+            {saving ? "Registrando..." : openSale ? "Abrir venda" : "Registrar venda"}
           </button>
         </div>
       </form>

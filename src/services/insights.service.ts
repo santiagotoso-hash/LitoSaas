@@ -27,7 +27,7 @@ export class InsightsService {
         sale: {
           tenantId,
           saleDate: { gte: since },
-          status: { notIn: ["CANCELLED", "REFUNDED"] },
+          status: { notIn: ["CANCELLED", "REFUNDED", "PENDING"] },
         },
       },
       _sum: { profit: true, totalPrice: true, quantity: true },
@@ -66,7 +66,7 @@ export class InsightsService {
         id: { in: productIds },
         deletedAt: null,
       },
-      select: { id: true, name: true, sku: true, imageUrl: true },
+      select: { id: true, name: true, imageUrl: true },
     });
     const productMap = new Map(products.map((p) => [p.id, p]));
 
@@ -78,7 +78,6 @@ export class InsightsService {
       return {
         productId: n.productId,
         name: meta.name,
-        sku: meta.sku,
         imageUrl: meta.imageUrl,
         totalProfit: n.totalProfit,
         totalRevenue: n.totalRevenue,
@@ -114,7 +113,6 @@ export class InsightsService {
       select: {
         id: true,
         name: true,
-        sku: true,
         stockQuantity: true,
         costPrice: true,
         createdAt: true,
@@ -217,7 +215,6 @@ export class InsightsService {
         stale.push({
           productId: p.id,
           name: p.name,
-          sku: p.sku,
           stockQuantity: p.stockQuantity,
           stockValue: p.stockQuantity * Number(p.costPrice),
           daysSinceLastSale,

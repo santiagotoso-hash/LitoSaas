@@ -108,9 +108,9 @@ interface Props {
     status: string;
     saleDate: Date | string;
   }[];
-  lowStockProducts: { id: string; name: string; sku: string; stockQuantity: number; minStockLevel: number }[];
+  lowStockProducts: { id: string; name: string; stockQuantity: number; minStockLevel: number }[];
   recentNotifications: Notification[];
-  topProducts?: { name: string; sku: string; totalSold: number; totalRevenue: number }[];
+  topProducts?: { name: string; totalSold: number; totalRevenue: number }[];
   stockEntryCount?: number;
   profitRanking: ProfitRanking;
   staleProducts: StaleProductsReport;
@@ -237,7 +237,6 @@ export function DashboardClient({
                   >
                     <div>
                       <p className="text-xs font-medium text-foreground truncate max-w-[140px] group-hover:text-primary transition-colors">{p.name}</p>
-                      <p className="text-xs text-muted-foreground">{p.sku}</p>
                     </div>
                     <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${p.stockQuantity === 0 ? "bg-red-100 text-red-600" : "bg-amber-100 text-amber-700"}`}>
                       {p.stockQuantity} un

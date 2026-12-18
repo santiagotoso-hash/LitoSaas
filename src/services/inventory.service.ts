@@ -187,7 +187,7 @@ export class InventoryService {
       prisma.stockEntry.findMany({
         where,
         include: {
-          product: { select: { id: true, name: true, sku: true, unit: true } },
+          product: { select: { id: true, name: true, unit: true } },
         },
         orderBy: { entryDate: "desc" },
         skip: (page - 1) * limit,
@@ -228,7 +228,7 @@ export class InventoryService {
       prisma.stockExit.findMany({
         where,
         include: {
-          product: { select: { id: true, name: true, sku: true, unit: true } },
+          product: { select: { id: true, name: true, unit: true } },
         },
         orderBy: { exitDate: "desc" },
         skip: (page - 1) * limit,

@@ -9,7 +9,6 @@
 export interface ProfitRankingItem {
   productId: string;
   name: string;
-  sku: string;
   imageUrl: string | null;
   totalProfit: number;        // R$ acumulado no período
   totalRevenue: number;       // R$ acumulado no período
@@ -29,7 +28,6 @@ export type StaleReason = "NEVER_SOLD" | "NO_SALES_60D" | "HIGH_COVERAGE";
 export interface StaleProduct {
   productId: string;
   name: string;
-  sku: string;
   stockQuantity: number;
   stockValue: number;                  // costPrice * stockQuantity
   daysSinceLastSale: number | null;    // null = nunca vendeu

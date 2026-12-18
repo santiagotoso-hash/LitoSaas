@@ -7,9 +7,11 @@ import { ArrowLeft } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import type { SaleWithItems } from "@/types";
 import { paymentMethodLabel } from "@/lib/payment-methods";
+import { useSession } from "next-auth/react";
+import { OpenSalePanel } from "@/components/sales/OpenSalePanel";
 
 const STATUS_LABELS: Record<string, string> = {
-  PENDING: "Pendente", PAID: "Pago", SHIPPED: "Enviado",
+  PENDING: "Em aberto", PAID: "Pago", SHIPPED: "Enviado",
   DELIVERED: "Entregue", CANCELLED: "Cancelado", REFUNDED: "Reembolsado",
 };
 
@@ -22,6 +24,9 @@ async function fetchSale(id: string): Promise<SaleWithItems> {
 
 export default function SaleDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { data: session } = useSession();
+  const role = (session?.user as { role?: string } | undefined)?.role;
+  const canCancel = role === "OWNER" || role === "ADMIN" || role === "SUPERADMIN";
   const { data: sale, isLoading, error } = useQuery({
     queryKey: ["sale", id],
     queryFn: () => fetchSale(id),
@@ -40,9 +45,9 @@ export default function SaleDetailPage() {
       {sale && (
         <>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">{sale.customerName || "Venda sem cliente"}</h1>
+            <h1 className="text-2xl font-bold text-foreground">{sale.label || sale.customerName || "Venda sem identificação"}</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              {formatDate(sale.saleDate)} · {paymentMethodLabel(sale.paymentMethod)} · {STATUS_LABELS[sale.status] ?? sale.status}
+              {sale.label && sale.customerName ? `${sale.customerName} · ` : ""}{formatDate(sale.saleDate)} · {sale.status === "PENDING" ? "A receber" : paymentMethodLabel(sale.paymentMethod)} · {STATUS_LABELS[sale.status] ?? sale.status}
             </p>
             {(sale.customer?.phone || sale.customer?.email) && (
               <p className="text-sm text-muted-foreground mt-1">
@@ -65,7 +70,6 @@ export default function SaleDetailPage() {
                   <tr key={item.id}>
                     <td className="px-4 py-3">
                       <p className="font-medium text-foreground">{item.product.name}</p>
-                      <p className="text-xs text-muted-foreground font-mono">{item.product.sku}</p>
                     </td>
                     <td className="px-4 py-3">{item.quantity}</td>
                     <td className="px-4 py-3">{formatCurrency(item.unitPrice)}</td>
@@ -85,6 +89,10 @@ export default function SaleDetailPage() {
             <div className="flex justify-between pt-2 border-t border-border text-base font-bold text-foreground"><span>Total</span><span>{formatCurrency(sale.totalAmount)}</span></div>
             <div className="flex justify-between font-medium text-green-600 dark:text-green-400"><span>Lucro</span><span>{formatCurrency(sale.profit)}</span></div>
           </div>
+
+          {sale.status === "PENDING" && (
+            <OpenSalePanel saleId={sale.id} total={sale.totalAmount} canCancel={canCancel} />
+          )}
 
           {sale.notes && (
             <div className="bg-card border border-border rounded-xl p-5">

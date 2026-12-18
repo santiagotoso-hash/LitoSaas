@@ -131,7 +131,7 @@ model Product {
   tenantId        String
   categoryId      String?
   name            String
-  sku             String
+  sku             String? // legado: não é mais usado nem pedido
   description     String?       @db.Text
   imageUrl        String?
   costPrice       Decimal       @default(0) @db.Decimal(10, 2)
@@ -242,6 +242,8 @@ model Sale {
   userId          String?
   paymentMethod   PaymentMethod?
   externalOrderId String?
+  // Identificação da venda: número da mesa, nome de quem pediu etc.
+  label           String?
   customerId      String?
   customerName    String?
   customerEmail   String?

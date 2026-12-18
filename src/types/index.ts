@@ -45,7 +45,6 @@ export interface ProductFilters {
 
 export interface CreateProductInput {
   name: string;
-  sku: string;
   categoryId?: string;
   description?: string;
   costPrice: number;
@@ -56,7 +55,9 @@ export interface CreateProductInput {
 }
 
 export interface CreateSaleInput {
-  paymentMethod: PaymentMethod;
+  /** Obrigatória, exceto em venda em aberto (status PENDING). */
+  paymentMethod?: PaymentMethod;
+  label: string;
   externalOrderId?: string;
   customerId?: string;
   customerName?: string;
@@ -76,7 +77,7 @@ export interface CreateSaleInput {
 export interface SaleWithItems extends Omit<PrismaSale, 'subtotal' | 'discount' | 'shippingCost' | 'totalAmount' | 'totalCost' | 'profit'> {
   customer?: { phone: string | null; email: string | null } | null;
   items: Array<Omit<PrismaSaleItem, 'unitPrice' | 'unitCost' | 'totalPrice' | 'profit'> & { 
-    product: { id: string; name: string; sku: string };
+    product: { id: string; name: string };
     unitPrice: number;
     unitCost: number;
     totalPrice: number;
@@ -140,7 +141,6 @@ export interface SaleReportFilters {
 export interface TopProduct {
   productId: string;
   productName: string;
-  sku: string;
   totalQuantity: number;
   totalRevenue: number;
 }

@@ -8,7 +8,6 @@ import { z } from "zod";
 
 const createProductSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
-  sku: z.string().min(1, "SKU é obrigatório"),
   categoryId: z.string().optional(),
   description: z.string().optional(),
   costPrice: z.number().min(0),
@@ -61,9 +60,6 @@ export async function POST(req: NextRequest) {
     const product = await ProductService.createProduct(parsed, tenantId, userId);
     return NextResponse.json({ success: true, data: product }, { status: 201 });
   } catch (err) {
-    if ((err as Error).message === "SKU já existe neste tenant") {
-      return NextResponse.json({ success: false, error: "Este SKU já está em uso", code: "CONFLICT" }, { status: 409 });
-    }
     const { status, message, code } = handleApiError(err);
     return NextResponse.json({ success: false, error: message, code }, { status });
   }

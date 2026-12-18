@@ -23,7 +23,7 @@ export class ReportService {
       include: {
         items: {
           include: {
-            product: { select: { name: true, sku: true } },
+            product: { select: { name: true } },
           },
         },
       },
@@ -39,7 +39,6 @@ export class ReportService {
         "Pedido Externo": sale.externalOrderId ?? "",
         Cliente: sale.customerName ?? "",
         Produto: item.product.name,
-        SKU: item.product.sku,
         Quantidade: item.quantity,
         "Preço Unit.": Number(item.unitPrice).toFixed(2),
         "Total Item": Number(item.totalPrice).toFixed(2),
@@ -62,7 +61,6 @@ export class ReportService {
     return products.map((p) => ({
       ID: p.id,
       Nome: p.name,
-      SKU: p.sku,
       Categoria: p.category?.name ?? "Sem categoria",
       "Estoque Atual": p.stockQuantity,
       "Estoque Mínimo": p.minStockLevel,
@@ -84,7 +82,7 @@ export class ReportService {
       where: {
         sale: {
           tenantId,
-          status: { notIn: ["CANCELLED", "REFUNDED"] },
+          status: { notIn: ["CANCELLED", "REFUNDED", "PENDING"] },
           ...(from || to
             ? {
                 saleDate: {
@@ -96,14 +94,14 @@ export class ReportService {
         },
       },
       include: {
-        product: { select: { id: true, name: true, sku: true } },
+        product: { select: { id: true, name: true } },
       },
     });
 
     // Agrupar por produto
     const byProduct = new Map<
       string,
-      { productId: string; productName: string; sku: string; totalQuantity: number; totalRevenue: number }
+      { productId: string; productName: string; totalQuantity: number; totalRevenue: number }
     >();
 
     for (const item of saleItems) {
@@ -112,7 +110,6 @@ export class ReportService {
         byProduct.set(key, {
           productId: item.productId,
           productName: item.product.name,
-          sku: item.product.sku,
           totalQuantity: 0,
           totalRevenue: 0,
         });
