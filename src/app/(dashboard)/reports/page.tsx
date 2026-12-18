@@ -21,10 +21,19 @@ async function fetchTopProducts(from?: string, to?: string) {
   return res.json();
 }
 
+async function fetchCmv(from?: string, to?: string) {
+  const params = new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) });
+  const res = await fetch(`/api/reports/cmv?${params}`);
+  if (!res.ok) throw new Error("Erro");
+  return res.json();
+}
+
+type CmvRow = { productId: string; productName: string; quantity: number; revenue: number; cost: number; cmvPercent: number };
+
 export default function ReportsPage() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [activeTab, setActiveTab] = useState<"sales" | "top">("sales");
+  const [activeTab, setActiveTab] = useState<"sales" | "top" | "cmv">("sales");
 
   const { data: salesData, isLoading: loadingSales } = useQuery({
     queryKey: ["report-sales", dateFrom, dateTo],
@@ -35,6 +44,12 @@ export default function ReportsPage() {
   const { data: topData, isLoading: loadingTop } = useQuery({
     queryKey: ["report-top", dateFrom, dateTo],
     queryFn: () => fetchTopProducts(dateFrom, dateTo),
+    staleTime: 60_000,
+  });
+
+  const { data: cmvData, isLoading: loadingCmv } = useQuery({
+    queryKey: ["report-cmv", dateFrom, dateTo],
+    queryFn: () => fetchCmv(dateFrom, dateTo),
     staleTime: 60_000,
   });
 
@@ -71,6 +86,10 @@ export default function ReportsPage() {
 
   const salesRows = salesData?.data ?? [];
   const topRows = topData?.data ?? [];
+  const cmv = cmvData?.data as { revenue: number; cost: number; cmvPercent: number; grossProfit: number; products: CmvRow[] } | undefined;
+  const cmvExport = (cmv?.products ?? []).map((p) => ({
+    Produto: p.productName, "Qtd. vendida": p.quantity, "Receita": p.revenue, "CMV": p.cost, "CMV %": p.cmvPercent,
+  }));
 
   return (
     <div className="space-y-6">
@@ -95,8 +114,8 @@ export default function ReportsPage() {
 
       {/* Tabs */}
       <div className="flex gap-2 border-b border-border">
-        {[{ key: "sales", label: "Vendas" }, { key: "top", label: "Top Produtos" }].map(({ key, label }) => (
-          <button key={key} onClick={() => setActiveTab(key as "sales" | "top")}
+        {[{ key: "sales", label: "Vendas" }, { key: "top", label: "Top Produtos" }, { key: "cmv", label: "CMV" }].map(({ key, label }) => (
+          <button key={key} onClick={() => setActiveTab(key as "sales" | "top" | "cmv")}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === key ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
             {label}
           </button>
@@ -144,6 +163,72 @@ export default function ReportsPage() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {activeTab === "cmv" && (
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            CMV (Custo da Mercadoria Vendida): quanto custou o que foi vendido no período, pelo custo gravado em cada venda
+            (com ficha técnica, a soma da matéria-prima). Vendas em aberto e canceladas ficam de fora.
+          </p>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { label: "Faturamento", value: formatCurrency(cmv?.revenue ?? 0) },
+              { label: "CMV", value: formatCurrency(cmv?.cost ?? 0) },
+              { label: "CMV %", value: `${(cmv?.cmvPercent ?? 0).toFixed(1).replace(".", ",")}%` },
+              { label: "Lucro bruto", value: formatCurrency(cmv?.grossProfit ?? 0) },
+            ].map((c) => (
+              <div key={c.label} className="bg-card border border-border rounded-xl p-4">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{c.label}</p>
+                <p className="text-xl font-bold text-foreground mt-1">{loadingCmv ? "…" : c.value}</p>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">Produtos do maior para o menor CMV %</p>
+            <div className="flex gap-2">
+              <button onClick={() => exportCSV(cmvExport, "cmv.csv")}
+                className="flex items-center gap-2 px-3 py-2 text-sm border border-border rounded-lg hover:bg-muted transition-colors">
+                <FileText className="w-4 h-4" /> CSV
+              </button>
+              <button onClick={() => exportExcel(cmvExport, "cmv.xlsx")}
+                className="flex items-center gap-2 px-3 py-2 text-sm bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors">
+                <Download className="w-4 h-4" /> Excel
+              </button>
+            </div>
+          </div>
+          <div className="bg-card border border-border rounded-xl overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border bg-muted/40">
+                  {["Produto", "Qtd.", "Receita", "CMV", "CMV %"].map((h) => (
+                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {loadingCmv ? (
+                  <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">Carregando...</td></tr>
+                ) : !cmv || cmv.products.length === 0 ? (
+                  <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">Nenhuma venda no período</td></tr>
+                ) : (
+                  cmv.products.map((p) => (
+                    <tr key={p.productId} className="hover:bg-muted/30">
+                      <td className="px-4 py-3 font-medium text-foreground">{p.productName}</td>
+                      <td className="px-4 py-3 text-foreground">{p.quantity}</td>
+                      <td className="px-4 py-3 text-foreground">{formatCurrency(p.revenue)}</td>
+                      <td className="px-4 py-3 text-foreground">{formatCurrency(p.cost)}</td>
+                      <td className={`px-4 py-3 font-bold ${p.cmvPercent > 35 ? "text-red-600 dark:text-red-400" : "text-foreground"}`}>
+                        {p.cmvPercent.toFixed(1).replace(".", ",")}%
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted-foreground">Em vermelho: CMV acima de 35% da receita do produto.</p>
         </div>
       )}
 

@@ -1,6 +1,7 @@
 import prisma from "@/lib/db";
 import { paymentMethodLabel } from "@/lib/payment-methods";
 import type { SaleReportFilters, TopProduct } from "@/types";
+import { buildCmvReport } from "@/lib/cmv";
 
 export class ReportService {
   static async getSalesReport(tenantId: string, filters: SaleReportFilters) {
@@ -70,6 +71,34 @@ export class ReportService {
       Unidade: p.unit,
       Status: p.status,
     }));
+  }
+
+  /** CMV do período (vendas pagas; abertas, canceladas e estornadas ficam de fora). */
+  static async getCmv(tenantId: string, options?: { from?: string; to?: string }) {
+    const { from, to } = options ?? {};
+    // Data sem hora (yyyy-mm-dd) vale até o fim do dia.
+    const end = to ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(to) ? `${to}T23:59:59.999` : to) : undefined;
+    const items = await prisma.saleItem.findMany({
+      where: {
+        sale: {
+          tenantId,
+          status: { notIn: ["CANCELLED", "REFUNDED", "PENDING"] },
+          ...(from || end
+            ? { saleDate: { ...(from ? { gte: new Date(from) } : {}), ...(end ? { lte: end } : {}) } }
+            : {}),
+        },
+      },
+      select: { productId: true, quantity: true, unitCost: true, totalPrice: true, product: { select: { name: true } } },
+    });
+    return buildCmvReport(
+      items.map((i) => ({
+        productId: i.productId,
+        productName: i.product.name,
+        quantity: i.quantity,
+        unitCost: Number(i.unitCost),
+        totalPrice: Number(i.totalPrice),
+      }))
+    );
   }
 
   static async getTopProducts(
