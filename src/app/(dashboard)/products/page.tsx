@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { formatCurrency, formatPercent } from "@/lib/utils";
 import type { ProductWithCategory } from "@/types";
+import { StockTabs } from "@/components/inventory/StockTabs";
 
 async function fetchProducts(params: Record<string, string>): Promise<{ data: ProductWithCategory[]; meta: { total: number } }> {
   const query = new URLSearchParams(params).toString();
@@ -356,6 +357,7 @@ export default function ProductsPage() {
 
   return (
     <div className="space-y-6">
+      <StockTabs />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Produtos</h1>

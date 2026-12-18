@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, RefreshCw } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { StockTabs } from "@/components/inventory/StockTabs";
 
 async function fetchProducts() {
   const res = await fetch("/api/products?limit=100");
@@ -63,6 +64,7 @@ export default function EntriesPage() {
 
   return (
     <div className="space-y-6">
+      <StockTabs />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Entradas de Estoque</h1>

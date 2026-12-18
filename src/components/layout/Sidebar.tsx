@@ -9,7 +9,6 @@ import type { SessionUser } from "@/types";
 import {
   LayoutDashboard,
   Package,
-  ArrowDownToLine,
   ArrowUpFromLine,
   ShoppingCart,
   Users,
@@ -24,10 +23,10 @@ import {
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
-const NAV_ITEMS = [
+const NAV_ITEMS: { href: string; label: string; icon: React.ElementType; also?: string[] }[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/products", label: "Produtos", icon: Package },
-  { href: "/inventory/entries", label: "Entradas", icon: ArrowDownToLine },
+  // Produtos e entradas ficam juntos, em abas, sob o menu Estoque.
+  { href: "/products", label: "Estoque", icon: Package, also: ["/inventory/entries"] },
   { href: "/inventory/exits", label: "Saídas", icon: ArrowUpFromLine },
   { href: "/sales", label: "Vendas", icon: ShoppingCart },
   { href: "/customers", label: "Clientes", icon: Users },
@@ -101,7 +100,8 @@ export function Sidebar() {
           const Icon = item.icon;
           const isActive =
             pathname === item.href ||
-            (item.href !== "/dashboard" && pathname.startsWith(item.href));
+            (item.href !== "/dashboard" && pathname.startsWith(item.href)) ||
+            (item.also?.some((p) => pathname.startsWith(p)) ?? false);
 
           return (
             <Link
