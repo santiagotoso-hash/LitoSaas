@@ -10,6 +10,17 @@ import type { Prisma } from "@prisma/client";
 import { AppError, ErrorCodes } from "@/lib/errors";
 import { productSchema } from "@/lib/validations";
 import { recipeUnitCost } from "@/lib/recipe";
+import { toStockQuantity, unitLabel } from "@/lib/units";
+
+type RecipeInputLine = { ingredientId: string; amount: number; unit: string };
+type RecipeRowData = { ingredientId: string; quantity: number; amount: number; unit: string };
+
+/** Decimal -> number na ficha técnica devolvida pela API. */
+function serializeRecipe<T extends object>(p: T): T {
+  const rec = (p as { recipe?: Array<{ amount: unknown }> }).recipe;
+  if (!rec) return p;
+  return { ...p, recipe: rec.map((r) => ({ ...r, amount: r.amount == null ? null : Number(r.amount) })) };
+}
 import { NotificationService } from "./notification.service";
 
 export class ProductService {
@@ -39,7 +50,7 @@ export class ProductService {
         where,
         include: {
           category: { select: { id: true, name: true, color: true } },
-          recipe: { select: { ingredientId: true, quantity: true, ingredient: { select: { name: true, unit: true } } } },
+          recipe: { select: { ingredientId: true, quantity: true, amount: true, unit: true, ingredient: { select: { name: true, unit: true } } } },
         },
         orderBy: { updatedAt: "desc" },
         skip,
@@ -53,12 +64,12 @@ export class ProductService {
       : products;
 
     return {
-      products: filtered.map((p) => ({
+      products: filtered.map((p) => serializeRecipe({
         ...p,
         costPrice: Number(p.costPrice),
         salePrice: Number(p.salePrice),
         profitMargin: Number(p.profitMargin),
-      })) as ProductWithCategory[],
+      })) as unknown as ProductWithCategory[],
       total,
       page,
       totalPages: Math.ceil(total / limit),
@@ -79,8 +90,8 @@ export class ProductService {
   private static async checkRecipe(
     tenantId: string,
     selfId: string | null,
-    lines: Array<{ ingredientId: string; quantity: number }>
-  ): Promise<number> {
+    lines: RecipeInputLine[]
+  ): Promise<{ cost: number; rows: RecipeRowData[] }> {
     const ids = lines.map((l) => l.ingredientId);
     if (new Set(ids).size !== ids.length) {
       throw new AppError("Matéria-prima repetida na ficha técnica", 400, ErrorCodes.VALIDATION_ERROR);
@@ -90,15 +101,28 @@ export class ProductService {
     }
     const found = await prisma.product.findMany({
       where: { id: { in: ids }, tenantId, deletedAt: null, trackStock: true },
-      select: { id: true, costPrice: true },
+      select: { id: true, name: true, unit: true, costPrice: true },
     });
     if (found.length !== ids.length) {
       throw new AppError("Matéria-prima inválida: escolha produtos que controlam estoque", 400, ErrorCodes.VALIDATION_ERROR);
     }
-    return recipeUnitCost(
-      lines.map((l) => ({ quantity: l.quantity, ingredient: { costPrice: found.find((f) => f.id === l.ingredientId)!.costPrice } })),
+    const rows: RecipeRowData[] = lines.map((l) => {
+      const ing = found.find((f) => f.id === l.ingredientId)!;
+      const quantity = toStockQuantity(l.amount, l.unit, ing.unit);
+      if (quantity === null) {
+        throw new AppError(
+          `"${ing.name}" é estocado em ${unitLabel(ing.unit)}: não dá para usar ${l.amount} ${unitLabel(l.unit)} na ficha. Use uma medida compatível e um valor que resulte em número inteiro (ou cadastre a matéria-prima em g/ml).`,
+          400,
+          ErrorCodes.VALIDATION_ERROR
+        );
+      }
+      return { ingredientId: l.ingredientId, quantity, amount: l.amount, unit: l.unit };
+    });
+    const cost = recipeUnitCost(
+      rows.map((r) => ({ quantity: r.quantity, ingredient: { costPrice: found.find((f) => f.id === r.ingredientId)!.costPrice } })),
       0
     );
+    return { cost, rows };
   }
 
   static async getProductById(
@@ -109,18 +133,18 @@ export class ProductService {
       where: { id, tenantId, deletedAt: null },
       include: {
         category: { select: { id: true, name: true, color: true } },
-        recipe: { select: { ingredientId: true, quantity: true, ingredient: { select: { name: true, unit: true } } } },
+        recipe: { select: { ingredientId: true, quantity: true, amount: true, unit: true, ingredient: { select: { name: true, unit: true } } } },
       },
     });
 
     if (!product) return null;
 
-    return {
+    return serializeRecipe({
       ...product,
       costPrice: Number(product.costPrice),
       salePrice: Number(product.salePrice),
       profitMargin: Number(product.profitMargin),
-    } as ProductWithCategory;
+    }) as unknown as ProductWithCategory;
   }
 
   static async createProduct(
@@ -139,7 +163,8 @@ export class ProductService {
         throw new AppError("Ficha técnica só vale para produto preparado na hora", 400, ErrorCodes.VALIDATION_ERROR);
       }
       // Com ficha técnica, o custo do produto é a soma da matéria-prima.
-      const costPrice = lines.length > 0 ? await ProductService.checkRecipe(tenantId, null, lines) : validated.costPrice;
+      const checked = lines.length > 0 ? await ProductService.checkRecipe(tenantId, null, lines) : null;
+      const costPrice = checked ? checked.cost : validated.costPrice;
       const profitMargin = calculateProfitMargin(costPrice, validated.salePrice);
 
       const product = await prisma.product.create({
@@ -152,7 +177,7 @@ export class ProductService {
           salePrice: validated.salePrice,
           profitMargin,
           trackStock: validated.trackStock,
-          recipe: { create: lines.map((l) => ({ tenantId, ingredientId: l.ingredientId, quantity: l.quantity })) },
+          recipe: { create: (checked?.rows ?? []).map((r) => ({ tenantId, ...r })) },
           stockQuantity: validated.trackStock ? validated.stockQuantity ?? 0 : 0,
           minStockLevel: validated.minStockLevel ?? 5,
           unit: validated.unit ?? "un",
@@ -210,7 +235,15 @@ export class ProductService {
         throw new AppError(`Este produto é matéria-prima da ficha técnica de: ${usedBy.join(", ")}. Remova-o da ficha antes.`, 409, ErrorCodes.CONFLICT);
       }
     }
-    const recipeCost = data.ingredients !== undefined && lines.length > 0 ? await ProductService.checkRecipe(tenantId, id, lines) : undefined;
+    const checked = data.ingredients !== undefined && lines.length > 0 ? await ProductService.checkRecipe(tenantId, id, lines) : null;
+    const recipeCost = checked?.cost;
+    if (data.unit && data.unit !== existing.unit) {
+      // A ficha de quem usa este produto foi convertida na medida antiga de estoque.
+      const usedBy = await ProductService.recipesUsing(id, tenantId);
+      if (usedBy.length > 0) {
+        throw new AppError(`Este produto é matéria-prima da ficha técnica de: ${usedBy.join(", ")}. Remova-o da ficha antes de trocar a medida.`, 409, ErrorCodes.CONFLICT);
+      }
+    }
 
     const costPrice = recipeCost ?? data.costPrice ?? Number(existing.costPrice);
     const salePrice = data.salePrice ?? Number(existing.salePrice);
@@ -246,7 +279,7 @@ export class ProductService {
       await prisma.$transaction([
         prisma.productIngredient.deleteMany({ where: { productId: id, tenantId } }),
         prisma.productIngredient.createMany({
-          data: nextTrackStock ? [] : lines.map((l) => ({ tenantId, productId: id, ingredientId: l.ingredientId, quantity: l.quantity })),
+          data: nextTrackStock ? [] : (checked?.rows ?? []).map((r) => ({ tenantId, productId: id, ...r })),
         }),
       ]);
     }
@@ -255,7 +288,7 @@ export class ProductService {
       where: { id, tenantId },
       include: {
         category: { select: { id: true, name: true, color: true } },
-        recipe: { select: { ingredientId: true, quantity: true, ingredient: { select: { name: true, unit: true } } } },
+        recipe: { select: { ingredientId: true, quantity: true, amount: true, unit: true, ingredient: { select: { name: true, unit: true } } } },
       },
     });
     if (!product) {
@@ -273,12 +306,12 @@ export class ProductService {
       },
     });
 
-    return {
+    return serializeRecipe({
       ...product,
       costPrice: Number(product.costPrice),
       salePrice: Number(product.salePrice),
       profitMargin: Number(product.profitMargin),
-    } as ProductWithCategory;
+    }) as unknown as ProductWithCategory;
   }
 
   static async deleteProduct(

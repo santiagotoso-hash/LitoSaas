@@ -13,6 +13,7 @@ import {
 import { formatCurrency, formatPercent } from "@/lib/utils";
 import type { ProductWithCategory } from "@/types";
 import { StockTabs } from "@/components/inventory/StockTabs";
+import { UNITS, compatibleUnits, toStockQuantity, unitLabel } from "@/lib/units";
 
 async function fetchProducts(params: Record<string, string>): Promise<{ data: ProductWithCategory[]; meta: { total: number } }> {
   const query = new URLSearchParams(params).toString();
@@ -30,7 +31,7 @@ async function deleteProduct(id: string) {
 }
 
 type IngredientOption = { id: string; name: string; unit: string; costPrice: number; trackStock: boolean };
-type RecipeRow = { key: number; ingredientId: string; quantity: string };
+type RecipeRow = { key: number; ingredientId: string; amount: string; unit: string };
 
 async function fetchIngredientOptions(): Promise<IngredientOption[]> {
   const res = await fetch("/api/products?limit=1000");
@@ -59,12 +60,16 @@ function ProductFormModal({ product, onClose, onSave }: {
   // Ficha técnica: matéria-prima usada a cada unidade vendida
   const nextRecipeKey = useRef(1000);
   const [recipeRows, setRecipeRows] = useState<RecipeRow[]>(
-    (product?.recipe ?? []).map((line, i) => ({ key: i, ingredientId: line.ingredientId, quantity: String(line.quantity) }))
+    (product?.recipe ?? []).map((line, i) => ({ key: i, ingredientId: line.ingredientId, amount: String(line.amount ?? line.quantity), unit: line.unit ?? line.ingredient.unit }))
   );
   const { data: ingredientOptions } = useQuery({ queryKey: ["ingredient-options"], queryFn: fetchIngredientOptions, staleTime: 0 });
   const ingredientById = (id: string) => ingredientOptions?.find((o) => o.id === id);
   const recipeActive = !trackStock && recipeRows.length > 0;
-  const recipeCost = recipeRows.reduce((sum, r) => sum + (Number(r.quantity) || 0) * (ingredientById(r.ingredientId)?.costPrice ?? 0), 0);
+  const recipeCost = recipeRows.reduce((sum, r) => {
+    const ing = ingredientById(r.ingredientId);
+    const qty = ing ? toStockQuantity(Number(r.amount), r.unit, ing.unit) : null;
+    return sum + (qty ?? 0) * (ing?.costPrice ?? 0);
+  }, 0);
 
   // Novos estados para cálculo de estoque
   const [qtyBought, setQtyBought] = useState(isEdit ? product?.stockQuantity ?? 1 : 1);
@@ -73,7 +78,7 @@ function ProductFormModal({ product, onClose, onSave }: {
 
   // Efeito para resetar itemsPerUnit se for unidade
   useEffect(() => {
-    if (form.unit === "un") {
+    if (!["caixa", "kit", "pacote"].includes(form.unit)) {
       setItemsPerUnit(1);
     }
   }, [form.unit]);
@@ -85,8 +90,10 @@ function ProductFormModal({ product, onClose, onSave }: {
     if (recipeActive) {
       for (const row of recipeRows) {
         if (!row.ingredientId) return void toast.error("Escolha a matéria-prima em todas as linhas da ficha técnica");
-        const qty = Number(row.quantity);
-        if (!Number.isInteger(qty) || qty < 1) return void toast.error("Na ficha técnica, use quantidades inteiras (a partir de 1)");
+        const ing = ingredientById(row.ingredientId);
+        if (ing && toStockQuantity(Number(row.amount), row.unit, ing.unit) === null) {
+          return void toast.error(`"${ing.name}" é estocado em ${unitLabel(ing.unit)}: ${row.amount} ${unitLabel(row.unit)} não resulta em quantidade inteira. Ajuste o valor ou a medida.`);
+        }
       }
     }
     setLoading(true);
@@ -97,7 +104,7 @@ function ProductFormModal({ product, onClose, onSave }: {
         salePrice: parseFloat(form.salePrice),
         minStockLevel: parseInt(form.minStockLevel),
         trackStock,
-        ingredients: recipeActive ? recipeRows.map((r) => ({ ingredientId: r.ingredientId, quantity: Number(r.quantity) })) : [],
+        ingredients: recipeActive ? recipeRows.map((r) => ({ ingredientId: r.ingredientId, amount: Number(r.amount), unit: r.unit })) : [],
         stockQuantity: trackStock ? totalStock : 0, // Enviar estoque calculado
       };
       const res = await fetch(isEdit ? `/api/products/${product!.id}` : "/api/products", {
@@ -183,12 +190,7 @@ function ProductFormModal({ product, onClose, onSave }: {
                         sideOffset={5}
                       >
                         <Select.Viewport className="p-1">
-                          {[
-                            { value: "un", label: "Unidade (un)" },
-                            { value: "caixa", label: "Caixa" },
-                            { value: "kit", label: "Kit" },
-                            { value: "pacote", label: "Pacote" }
-                          ].map((opt) => (
+                          {Object.entries(UNITS).map(([value, info]) => ({ value, label: value === "un" ? "Unidade (un)" : info.label })).map((opt) => (
                             <Select.Item 
                               key={opt.value} 
                               value={opt.value}
@@ -220,26 +222,30 @@ function ProductFormModal({ product, onClose, onSave }: {
                 <div className="col-span-2 p-3 bg-muted/30 rounded-xl border border-border/50 space-y-2">
                   <p className="text-[10px] font-bold uppercase text-muted-foreground">Ficha técnica (opcional)</p>
                   <p className="text-xs text-muted-foreground">
-                    Matéria-prima que sai do estoque a cada unidade vendida. Use a menor unidade de estoque (por exemplo, gramas em vez de quilos).
+                    Matéria-prima que sai do estoque a cada unidade vendida. Escolha a medida ao lado da quantidade; ela é convertida para a medida em que a matéria-prima é estocada (cadastre a farinha em gramas, o leite em ml, etc.).
                   </p>
                   {recipeRows.map((row) => {
                     const option = ingredientById(row.ingredientId);
                     return (
                       <div key={row.key} className="grid grid-cols-12 gap-2 items-end">
                         <select required value={row.ingredientId} aria-label="Matéria-prima"
-                          onChange={(e) => setRecipeRows((all) => all.map((r) => (r.key === row.key ? { ...r, ingredientId: e.target.value } : r)))}
-                          className="col-span-7 px-2 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50">
+                          onChange={(e) => { const next = ingredientById(e.target.value); setRecipeRows((all) => all.map((r) => (r.key === row.key ? { ...r, ingredientId: e.target.value, unit: next?.unit ?? r.unit } : r))); }}
+                          className="col-span-5 px-2 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50">
                           <option value="">Matéria-prima...</option>
                           {ingredientOptions?.filter((o) => o.id !== product?.id).map((o) => (
                             <option key={o.id} value={o.id} disabled={o.id !== row.ingredientId && recipeRows.some((r) => r.ingredientId === o.id)}>{o.name}</option>
                           ))}
                         </select>
-                        <div className="col-span-4 flex items-center gap-1">
-                          <input type="number" required min="1" step="1" value={row.quantity} aria-label="Quantidade por unidade vendida"
-                            onChange={(e) => setRecipeRows((all) => all.map((r) => (r.key === row.key ? { ...r, quantity: e.target.value } : r)))}
-                            className="w-full px-2 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50" />
-                          <span className="text-xs text-muted-foreground whitespace-nowrap">{option?.unit ?? ""}</span>
-                        </div>
+                        <input type="number" required min="0.001" step="any" value={row.amount} aria-label="Quantidade por unidade vendida"
+                          onChange={(e) => setRecipeRows((all) => all.map((r) => (r.key === row.key ? { ...r, amount: e.target.value } : r)))}
+                          className="col-span-3 px-2 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50" />
+                        <select value={row.unit} aria-label="Medida" disabled={!option}
+                          onChange={(e) => setRecipeRows((all) => all.map((r) => (r.key === row.key ? { ...r, unit: e.target.value } : r)))}
+                          className="col-span-3 px-2 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50">
+                          {(option ? compatibleUnits(option.unit) : [row.unit]).map((u) => (
+                            <option key={u} value={u}>{unitLabel(u)}</option>
+                          ))}
+                        </select>
                         <button type="button" aria-label="Remover matéria-prima"
                           onClick={() => setRecipeRows((all) => all.filter((r) => r.key !== row.key))}
                           className="col-span-1 p-2 text-muted-foreground hover:text-destructive">
@@ -248,7 +254,7 @@ function ProductFormModal({ product, onClose, onSave }: {
                       </div>
                     );
                   })}
-                  <button type="button" onClick={() => setRecipeRows((all) => [...all, { key: nextRecipeKey.current++, ingredientId: "", quantity: "1" }])}
+                  <button type="button" onClick={() => setRecipeRows((all) => [...all, { key: nextRecipeKey.current++, ingredientId: "", amount: "1", unit: "un" }])}
                     className="flex items-center gap-1.5 text-xs font-medium text-primary hover:underline">
                     <Plus className="w-3.5 h-3.5" /> Adicionar matéria-prima
                   </button>
@@ -270,14 +276,14 @@ function ProductFormModal({ product, onClose, onSave }: {
                   </div>
                   <div>
                     <label className="text-[10px] font-bold uppercase text-muted-foreground">
-                      {form.unit === "un" ? "Itens por unidade" : `Itens por ${form.unit}`}
+                      {["caixa", "kit", "pacote"].includes(form.unit) ? `Itens por ${form.unit}` : "Itens por unidade"}
                     </label>
-                    <input type="number" min="1" disabled={form.unit === "un"} value={itemsPerUnit} onChange={(e) => setItemsPerUnit(parseInt(e.target.value) || 0)}
+                    <input type="number" min="1" disabled={!["caixa", "kit", "pacote"].includes(form.unit)} value={itemsPerUnit} onChange={(e) => setItemsPerUnit(parseInt(e.target.value) || 0)}
                       className="w-full mt-1 px-3 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50" />
                   </div>
                   <div className="col-span-2 flex items-center justify-between pt-1 border-t border-border/30 mt-1">
                     <span className="text-[10px] font-medium text-muted-foreground uppercase">Estoque Resultante:</span>
-                    <span className="text-sm font-bold text-primary">{totalStock} unidades (un)</span>
+                    <span className="text-sm font-bold text-primary">{totalStock} {["caixa", "kit", "pacote"].includes(form.unit) ? "unidades (un)" : form.unit}</span>
                   </div>
                 </div>
                 )}

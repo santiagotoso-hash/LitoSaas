@@ -30,6 +30,8 @@ export interface Tenant extends PrismaTenant {
 export interface RecipeLineView {
   ingredientId: string;
   quantity: number;
+  amount: number | null;
+  unit: string | null;
   ingredient: { name: string; unit: string };
 }
 
@@ -56,7 +58,7 @@ export interface CreateProductInput {
   /** false = preparado na hora, sem controle de estoque (padrão: true). */
   trackStock?: boolean;
   /** Ficha técnica: só vale para produto preparado na hora. */
-  ingredients?: Array<{ ingredientId: string; quantity: number }>;
+  ingredients?: Array<{ ingredientId: string; amount: number; unit: string }>;
   categoryId?: string;
   description?: string;
   costPrice: number;

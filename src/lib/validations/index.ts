@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PAYMENT_METHODS } from "@/lib/payment-methods";
+import { UNIT_KEYS } from "@/lib/units";
 
 /**
  * Senha mínima do LitoSaas:
@@ -19,7 +20,8 @@ export const passwordSchema = z
 
 export const recipeLineSchema = z.object({
   ingredientId: z.string().min(1),
-  quantity: z.number().int("Use quantidade inteira (na menor unidade de estoque)").min(1, "Quantidade deve ser pelo menos 1").max(1_000_000),
+  amount: z.number().positive("Quantidade deve ser maior que zero").max(1_000_000),
+  unit: z.enum(UNIT_KEYS, { message: "Medida inválida" }),
 });
 
 export const productSchema = z.object({

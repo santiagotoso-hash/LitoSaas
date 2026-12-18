@@ -169,6 +169,9 @@ model ProductIngredient {
   productId    String
   ingredientId String
   quantity     Int
+  // Como foi digitado na ficha (ex.: 0,2 kg). `quantity` é o valor já convertido para a medida de estoque.
+  amount       Decimal? @db.Decimal(12, 3)
+  unit         String?
 
   product    Product @relation("RecipeProduct", fields: [productId], references: [id], onDelete: Cascade)
   ingredient Product @relation("RecipeIngredient", fields: [ingredientId], references: [id])
