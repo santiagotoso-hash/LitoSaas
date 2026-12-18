@@ -42,6 +42,7 @@ export default withAuth(
           "/reset-password",
           "/api/auth",     // NextAuth handlers (signin/signout/csrf/...)
           "/api/webhooks", // Webhooks externos (Stripe, MP)
+          "/api/cron",     // Chamado pela Vercel sem login; a própria rota exige CRON_SECRET
           "/pricing",
           "/blocked",
         ];

@@ -1,3 +1,5 @@
+import { ChangePasswordCard } from "@/components/settings/ChangePasswordCard";
+
 export default function SettingsPage() {
   return (
     <div className="space-y-6 max-w-2xl">
@@ -20,6 +22,8 @@ export default function SettingsPage() {
           Salvar Alterações
         </button>
       </div>
+
+      <ChangePasswordCard />
 
       <div className="bg-card border border-border rounded-xl p-6 space-y-4">
         <h2 className="font-medium text-foreground">Plano Atual</h2>

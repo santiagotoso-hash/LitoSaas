@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/db";
 import { slugify } from "@/lib/utils";
+import { isEmailConfigured, sendEmail } from "@/lib/email";
+import { welcomeEmail } from "@/lib/emails/templates";
 import { SubscriptionService } from "@/services/subscription.service";
 import { passwordSchema } from "@/lib/validations";
 import { applyRateLimit } from "@/lib/rate-limit";
@@ -83,6 +85,15 @@ export async function POST(req: NextRequest) {
     });
 
     await SubscriptionService.createFreeSubscription(tenant.id, email);
+
+    // Boas-vindas: se falhar, o cadastro já está feito e não deve dar erro ao cliente.
+    if (isEmailConfigured()) {
+      try {
+        await sendEmail({ to: email, ...welcomeEmail(name) });
+      } catch (err) {
+        console.error("[Register API] Falha ao enviar boas-vindas:", err);
+      }
+    }
 
     return GENERIC_OK;
   } catch (err) {
