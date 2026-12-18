@@ -41,10 +41,10 @@ export default function LoginPage() {
       {/* Card */}
       <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-800 rounded-2xl shadow-xl p-8 animate-fade-in">
         {/* Logo */}
-        <div className="flex items-center gap-2 justify-center mb-8">
+        <Link href="/" aria-label="Ir para a página inicial" className="flex items-center gap-2 justify-center mb-8 hover:opacity-80 transition-opacity">
           <Image src="/logo.png" alt="" width={40} height={40} className="w-10 h-10" />
           <span className="text-2xl font-bold text-slate-900 dark:text-white">LitoSaas</span>
-        </div>
+        </Link>
 
         <h1 className="text-center text-xl font-semibold text-slate-900 dark:text-white mb-1">
           Bem-vindo de volta
