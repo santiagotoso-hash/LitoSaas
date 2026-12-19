@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Download, Printer } from "lucide-react";
 import * as XLSX from "xlsx";
 import { StockTabs } from "@/components/inventory/StockTabs";
+import { formatDateTime } from "@/lib/utils";
 
 type CountProduct = { id: string; name: string; unit: string; stockQuantity: number; trackStock: boolean; status: string };
 
@@ -23,10 +24,72 @@ export default function StockCountPage() {
   const [counts, setCounts] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
+  // Rascunho salvo no servidor: continua de onde parou, em qualquer aparelho.
+  const { data: draft, isSuccess: draftLoaded } = useQuery({
+    queryKey: ["count-draft"],
+    queryFn: async (): Promise<{ counts: Record<string, string>; updatedAt: string } | null> => {
+      const res = await fetch("/api/inventory/count/draft");
+      if (!res.ok) throw new Error("Erro ao buscar rascunho");
+      return (await res.json()).data;
+    },
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  const [savedSnapshot, setSavedSnapshot] = useState("{}");
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const loadedDraft = useRef(false);
+  useEffect(() => {
+    if (!draftLoaded || loadedDraft.current) return;
+    loadedDraft.current = true;
+    if (draft) {
+      setCounts(draft.counts);
+      setSavedSnapshot(JSON.stringify(draft.counts));
+      setSavedAt(draft.updatedAt);
+    }
+  }, [draftLoaded, draft]);
+
   const list = useMemo(() => products ?? [], [products]);
   const filled = list.filter((p) => counts[p.id] !== undefined && counts[p.id] !== "");
   const invalid = filled.filter((p) => !/^\d+$/.test(counts[p.id]));
   const changes = filled.filter((p) => /^\d+$/.test(counts[p.id]) && Number(counts[p.id]) !== p.stockQuantity);
+
+  const toStore = (): Record<string, string> =>
+    Object.fromEntries(Object.entries(counts).filter(([id, v]) => v !== "" && list.some((p) => p.id === id)));
+  const dirty = JSON.stringify(toStore()) !== savedSnapshot;
+
+  /** Guarda o que foi digitado, sem mexer no estoque. */
+  async function saveDraft(silent = false): Promise<boolean> {
+    const payload = toStore();
+    try {
+      const res = Object.keys(payload).length === 0
+        ? await fetch("/api/inventory/count/draft", { method: "DELETE" })
+        : await fetch("/api/inventory/count/draft", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ counts: payload }) });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error);
+      setSavedSnapshot(JSON.stringify(payload));
+      setSavedAt(Object.keys(payload).length === 0 ? null : data.data.updatedAt);
+      if (!silent) toast.success("Contagem salva. O estoque ainda não foi alterado.");
+      return true;
+    } catch (err) {
+      toast.error((err as Error).message);
+      return false;
+    }
+  }
+
+  async function handleSave() {
+    if (invalid.length > 0) return void toast.error("Use apenas números inteiros nas quantidades");
+    setSaving(true);
+    await saveDraft();
+    setSaving(false);
+  }
+
+  // Avisa antes de sair da página com quantidades digitadas e não salvas.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   function downloadSheet() {
     const rows = list.map((p) => ({ Produto: `${p.name} (${p.unit})`, Quantidade: "" }));
@@ -43,6 +106,7 @@ export default function StockCountPage() {
     if (!window.confirm(`Atualizar o estoque de ${changes.length} produto(s) com as quantidades informadas?`)) return;
     setSaving(true);
     try {
+      if (!(await saveDraft(true))) return;
       const res = await fetch("/api/inventory/count", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -52,6 +116,8 @@ export default function StockCountPage() {
       if (!data.success) throw new Error(data.error);
       toast.success(`Estoque atualizado: ${data.data.changed.length} produto(s) ajustado(s)`);
       setCounts({});
+      setSavedSnapshot("{}");
+      setSavedAt(null);
       queryClient.invalidateQueries({ queryKey: ["count-products"] });
       queryClient.invalidateQueries({ queryKey: ["products"] });
       queryClient.invalidateQueries({ queryKey: ["products-list"] });
@@ -69,7 +135,7 @@ export default function StockCountPage() {
         <div>
           <h1 className="text-2xl font-bold text-foreground">Controle de estoque</h1>
           <p className="text-sm text-muted-foreground mt-1 print:hidden">
-            Escreva a quantidade contada de cada produto e atualize o estoque. Linhas em branco não são alteradas.
+            Escreva a quantidade contada de cada produto. <strong>Salvar</strong> guarda a contagem sem mexer no estoque; <strong>Salvar e Atualizar</strong> também atualiza o estoque. Linhas em branco não são alteradas.
           </p>
         </div>
         <div className="flex gap-2 print:hidden">
@@ -81,12 +147,19 @@ export default function StockCountPage() {
             className="flex items-center gap-2 px-3 py-2 text-sm border border-border rounded-lg hover:bg-muted transition-colors disabled:opacity-50">
             <Download className="w-4 h-4" /> Planilha Excel
           </button>
+          <button onClick={handleSave} disabled={saving || (!dirty && !savedAt)}
+            className="px-4 py-2 text-sm font-medium bg-indigo-600 text-white border-2 border-indigo-800 shadow-sm rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50">
+            {saving ? "Salvando..." : "Salvar"}
+          </button>
           <button onClick={apply} disabled={saving || filled.length === 0}
-            className="px-4 py-2 text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50">
-            {saving ? "Atualizando..." : `Atualizar estoque${changes.length > 0 ? ` (${changes.length})` : ""}`}
+            className="px-4 py-2 text-sm font-medium bg-emerald-600 text-white border-2 border-emerald-800 shadow-sm rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50">
+            {`Salvar e Atualizar${changes.length > 0 ? ` (${changes.length})` : ""}`}
           </button>
         </div>
       </div>
+      <p className="text-xs text-muted-foreground print:hidden -mt-3">
+        {dirty ? "Alterações não salvas." : savedAt ? `Contagem salva em ${formatDateTime(savedAt)}. O estoque só muda ao usar Salvar e Atualizar.` : ""}
+      </p>
 
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <table className="w-full text-sm">

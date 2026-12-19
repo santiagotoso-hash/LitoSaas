@@ -184,6 +184,14 @@ model ProductIngredient {
   @@index([ingredientId])
 }
 
+// Rascunho da contagem de estoque (quantidades digitadas e ainda não aplicadas): um por loja.
+model StockCountDraft {
+  tenantId  String   @id
+  counts    Json // { [productId]: "quantidade digitada" }
+  userId    String?
+  updatedAt DateTime @updatedAt
+}
+
 // ─── FORNECEDORES ──────────────────────────────────────────
 model Supplier {
   id        String    @id @default(cuid())

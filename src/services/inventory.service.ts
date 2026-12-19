@@ -242,6 +242,9 @@ export class InventoryService {
       return done;
     });
 
+    // A contagem foi aplicada: o rascunho não vale mais.
+    await InventoryService.clearCountDraft(tenantId);
+
     for (const c of changes) {
       try {
         await ProductService.checkAndNotifyLowStock(c.productId, tenantId);
@@ -250,6 +253,24 @@ export class InventoryService {
       }
     }
     return { checked: items.length, changed: changes };
+  }
+
+  static async getCountDraft(tenantId: string) {
+    const d = await prisma.stockCountDraft.findUnique({ where: { tenantId } });
+    return d ? { counts: d.counts as Record<string, string>, updatedAt: d.updatedAt } : null;
+  }
+
+  static async saveCountDraft(counts: Record<string, string>, tenantId: string, userId?: string) {
+    const d = await prisma.stockCountDraft.upsert({
+      where: { tenantId },
+      create: { tenantId, counts, userId },
+      update: { counts, userId },
+    });
+    return { counts: d.counts as Record<string, string>, updatedAt: d.updatedAt };
+  }
+
+  static async clearCountDraft(tenantId: string) {
+    await prisma.stockCountDraft.deleteMany({ where: { tenantId } });
   }
 
   static async getStockEntries(
