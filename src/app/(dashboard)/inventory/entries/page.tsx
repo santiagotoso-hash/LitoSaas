@@ -76,7 +76,7 @@ export default function EntriesPage() {
             <RefreshCw className="w-4 h-4 text-muted-foreground" />
           </button>
           <button onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors">
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white border-2 border-indigo-800 shadow-sm rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
             <Plus className="w-4 h-4" /> Nova Entrada
           </button>
         </div>

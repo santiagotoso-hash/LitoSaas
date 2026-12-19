@@ -40,8 +40,8 @@ export default function SuppliersPage() {
           <p className="text-sm text-muted-foreground mt-1">Quem abastece o seu estoque</p>
         </div>
         <button onClick={() => { setEditing(null); setShowModal(true); }}
-          className="flex items-center gap-2 px-4 py-2 text-sm bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors">
-          <Plus className="w-4 h-4" /> Novo fornecedor
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white border-2 border-indigo-800 shadow-sm rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
+          <Plus className="w-4 h-4" /> Novo Fornecedor
         </button>
       </div>
 
