@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { formatDate, formatCurrency } from "@/lib/utils";
-import { Search, Eye, Plus } from "lucide-react";
+import { Search, Eye, Plus, List, LayoutGrid } from "lucide-react";
 import Link from "next/link";
 import { PAYMENT_METHOD_LABELS, paymentMethodLabel } from "@/lib/payment-methods";
 
@@ -29,7 +29,24 @@ async function fetchSales(params: Record<string, string>) {
   return res.json();
 }
 
+type SaleRow = {
+  id: string; label?: string | null; customerName: string | null; paymentMethod: string | null; items: unknown[];
+  totalAmount: number; profit: number; status: string; saleDate: string; externalOrderId?: string;
+};
+
+const VIEW_KEY = "sales-view";
+const subscribeView = (cb: () => void) => {
+  window.addEventListener(VIEW_KEY, cb);
+  window.addEventListener("storage", cb);
+  return () => { window.removeEventListener(VIEW_KEY, cb); window.removeEventListener("storage", cb); };
+};
+const readView = (): "list" | "grid" => (localStorage.getItem(VIEW_KEY) === "grid" ? "grid" : "list");
+
 export default function SalesPage() {
+  // Lista ou grade: a escolha fica guardada neste navegador.
+  const view = useSyncExternalStore(subscribeView, readView, () => "list" as const);
+  const chooseView = (v: "list" | "grid") => { localStorage.setItem(VIEW_KEY, v); window.dispatchEvent(new Event(VIEW_KEY)); };
+
   const [search, setSearch] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [status, setStatus] = useState("");
@@ -80,8 +97,54 @@ export default function SalesPage() {
           <option value="">Todos os status</option>
           {Object.entries(STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
+        <div className="flex rounded-lg border border-input overflow-hidden" role="group" aria-label="Modo de visualização">
+          {([["list", List, "Ver em lista"], ["grid", LayoutGrid, "Ver em grade"]] as const).map(([key, Icon, label]) => (
+            <button key={key} type="button" onClick={() => chooseView(key)} aria-pressed={view === key} title={label} aria-label={label}
+              className={`px-3 py-2 transition-colors ${view === key ? "bg-indigo-600 text-white" : "bg-background text-muted-foreground hover:bg-muted"}`}>
+              <Icon className="w-4 h-4" />
+            </button>
+          ))}
+        </div>
       </div>
 
+      {view === "grid" && (
+        isLoading ? (
+          <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-36 bg-muted animate-pulse rounded-xl" />)}
+          </div>
+        ) : sales.length === 0 ? (
+          <div className="bg-card border border-border rounded-xl px-4 py-10 text-center text-sm text-muted-foreground">Nenhuma venda encontrada</div>
+        ) : (
+          <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            {sales.map((s: SaleRow) => {
+              const statusInfo = STATUS_LABELS[s.status] ?? { label: s.status, color: "bg-gray-100 text-gray-600" };
+              return (
+                <Link key={s.id} href={`/sales/${s.id}`}
+                  className="bg-card border border-border rounded-xl p-4 flex flex-col gap-3 hover:border-indigo-400 hover:shadow-sm transition-all">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-foreground truncate">{s.label || s.customerName || "Sem identificação"}</p>
+                      {s.label && s.customerName && <p className="text-xs text-muted-foreground truncate">{s.customerName}</p>}
+                      {s.externalOrderId && <p className="text-xs text-muted-foreground font-mono truncate">{s.externalOrderId}</p>}
+                    </div>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${statusInfo.color}`}>{statusInfo.label}</span>
+                  </div>
+                  <div className="flex items-end justify-between">
+                    <p className="text-2xl font-bold text-foreground">{formatCurrency(s.totalAmount)}</p>
+                    <p className="text-xs text-green-600 dark:text-green-400">lucro {formatCurrency(s.profit)}</p>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border pt-2">
+                    <span>{s.items.length} item(s) · {s.status === "PENDING" ? "A receber" : paymentMethodLabel(s.paymentMethod)}</span>
+                    <span>{formatDate(s.saleDate)}</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )
+      )}
+
+      {view === "list" && (
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -102,7 +165,7 @@ export default function SalesPage() {
               ) : sales.length === 0 ? (
                 <tr><td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">Nenhuma venda encontrada</td></tr>
               ) : (
-                sales.map((s: { id: string; label?: string | null; customerName: string | null; paymentMethod: string | null; items: unknown[]; totalAmount: number; profit: number; status: string; saleDate: string; externalOrderId?: string }) => {
+                sales.map((s: SaleRow) => {
                   const statusInfo = STATUS_LABELS[s.status] ?? { label: s.status, color: "bg-gray-100 text-gray-600" };
                   return (
                     <tr key={s.id} className="hover:bg-muted/30 transition-colors">
@@ -136,6 +199,7 @@ export default function SalesPage() {
           </table>
         </div>
       </div>
+      )}
     </div>
   );
 }
