@@ -145,6 +145,29 @@ export default function NewSalePage() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="bg-card border border-border rounded-xl p-5 grid gap-4 md:grid-cols-2">
+          <div className="md:col-span-2 flex items-end gap-2">
+            <label className="flex-1 min-w-0">
+              <span className={labelClass}>Cliente</span>
+              <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className={inputClass}>
+                <option value="">Sem cliente</option>
+                {customerData?.data.map((c) => (
+                  <option key={c.id} value={c.id}>{c.phone ? `${c.name} — ${c.phone}` : c.name}</option>
+                ))}
+              </select>
+            </label>
+            <button type="button" onClick={() => setShowCustomerModal(true)}
+              className="flex items-center gap-1.5 px-3 py-2 bg-indigo-600 text-white border-2 border-indigo-800 shadow-sm rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors whitespace-nowrap">
+              <Plus className="w-4 h-4" /> Novo cliente
+            </button>
+          </div>
+          <label className="md:col-span-2">
+            <span className={labelClass}>Identificação da venda *</span>
+            <input required maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)}
+              placeholder="Ex.: Mesa 5, João, Pedido do balcão" className={inputClass} />
+          </label>
+        </div>
+
         <div className="bg-card border border-border rounded-xl p-5 space-y-4">
           <h2 className="text-sm font-semibold text-foreground">Produtos</h2>
           {rows.map((row) => {
@@ -194,27 +217,8 @@ export default function NewSalePage() {
           </button>
         </div>
 
+
         <div className="bg-card border border-border rounded-xl p-5 grid gap-4 md:grid-cols-2">
-          <div className="md:col-span-2 flex items-end gap-2">
-            <label className="flex-1 min-w-0">
-              <span className={labelClass}>Cliente</span>
-              <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className={inputClass}>
-                <option value="">Sem cliente</option>
-                {customerData?.data.map((c) => (
-                  <option key={c.id} value={c.id}>{c.phone ? `${c.name} — ${c.phone}` : c.name}</option>
-                ))}
-              </select>
-            </label>
-            <button type="button" onClick={() => setShowCustomerModal(true)}
-              className="flex items-center gap-1.5 px-3 py-2 bg-indigo-600 text-white border-2 border-indigo-800 shadow-sm rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors whitespace-nowrap">
-              <Plus className="w-4 h-4" /> Novo cliente
-            </button>
-          </div>
-          <label className="md:col-span-2">
-            <span className={labelClass}>Identificação da venda *</span>
-            <input required maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)}
-              placeholder="Ex.: Mesa 5, João, Pedido do balcão" className={inputClass} />
-          </label>
           <label className="md:col-span-2 flex items-start gap-2 cursor-pointer">
             <input type="checkbox" checked={openSale} onChange={(e) => setOpenSale(e.target.checked)} className="mt-1" />
             <span className="text-sm text-foreground">
