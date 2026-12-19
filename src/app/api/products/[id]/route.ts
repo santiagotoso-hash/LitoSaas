@@ -19,6 +19,7 @@ const updateProductSchema = z.object({
   stockQuantity: z.number().int().min(0).optional(),
   unit: z.string().optional(),
   supplierId: z.string().min(1).nullish(),
+  imageData: z.string().max(450_000, "Foto muito grande").nullish(),
   status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
 });
 

@@ -7,15 +7,15 @@ import { formatCurrency } from "@/lib/utils";
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS } from "@/lib/payment-methods";
 import { calcTip } from "@/lib/recipe";
 
-type ProductOption = { id: string; name: string; stockQuantity: number; trackStock: boolean; salePrice: number };
+type ProductOption = { id: string; name: string; available: number | null; salePrice: number };
 
 const inputClass =
   "w-full mt-1 px-3 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/50";
 const labelClass = "text-xs font-medium text-muted-foreground";
 
 async function fetchProducts(): Promise<ProductOption[]> {
-  const res = await fetch("/api/products?limit=1000");
-  if (!res.ok) throw new Error("Erro ao carregar produtos");
+  const res = await fetch("/api/products?kind=menu&limit=1000");
+  if (!res.ok) throw new Error("Erro ao carregar o cardápio");
   return (await res.json()).data;
 }
 
@@ -60,8 +60,8 @@ export function OpenSalePanel({ saleId, total, base, tipPercent, canCancel }: { 
   async function addItem(e: React.FormEvent) {
     e.preventDefault();
     if (!product) return;
-    if (product.trackStock && Number(quantity) > product.stockQuantity) {
-      return void toast.error(`Estoque insuficiente para "${product.name}": disponível ${product.stockQuantity}`);
+    if (product.available !== null && Number(quantity) > product.available) {
+      return void toast.error(`Ingredientes insuficientes para "${product.name}": dá para fazer ${product.available}`);
     }
     const ok = await send(
       { action: "addItems", items: [{ productId, quantity: Number(quantity), unitPrice: Number(unitPrice) }] },
@@ -77,10 +77,10 @@ export function OpenSalePanel({ saleId, total, base, tipPercent, canCancel }: { 
   return (
     <div className="space-y-4">
       <form onSubmit={addItem} className="bg-card border border-border rounded-xl p-5 space-y-3">
-        <h2 className="text-sm font-semibold text-foreground">Acrescentar produto</h2>
+        <h2 className="text-sm font-semibold text-foreground">Acrescentar item</h2>
         <div className="grid grid-cols-12 gap-3 items-end">
           <label className="col-span-12 md:col-span-6">
-            <span className={labelClass}>Produto</span>
+            <span className={labelClass}>Item</span>
             <select required value={productId} className={inputClass}
               onChange={(e) => {
                 setProductId(e.target.value);
@@ -88,15 +88,15 @@ export function OpenSalePanel({ saleId, total, base, tipPercent, canCancel }: { 
               }}>
               <option value="">Selecione...</option>
               {products?.map((p) => (
-                <option key={p.id} value={p.id} disabled={p.trackStock && p.stockQuantity === 0}>
-                  {p.name} — {!p.trackStock ? "preparado na hora" : p.stockQuantity === 0 ? "sem estoque" : `${p.stockQuantity} em estoque`}
+                <option key={p.id} value={p.id} disabled={p.available === 0}>
+                  {p.name}{p.available === null ? "" : p.available === 0 ? " — sem ingredientes" : ` — ${p.available} disponíveis`}
                 </option>
               ))}
             </select>
           </label>
           <label className="col-span-5 md:col-span-2">
             <span className={labelClass}>Qtd.</span>
-            <input type="number" required min="1" step="1" max={product?.trackStock ? product.stockQuantity : undefined} value={quantity}
+            <input type="number" required min="1" step="1" max={product?.available ?? undefined} value={quantity}
               onChange={(e) => setQuantity(e.target.value)} className={inputClass} />
           </label>
           <label className="col-span-7 md:col-span-2">

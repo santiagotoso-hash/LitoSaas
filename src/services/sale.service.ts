@@ -79,9 +79,10 @@ export class SaleService {
         for (const item of validated.items) {
           const product = await tx.product.findFirst({
             where: { id: item.productId, tenantId },
-            select: { costPrice: true, name: true, recipe: { select: { quantity: true, ingredient: { select: { costPrice: true } } } } },
+            select: { costPrice: true, name: true, trackStock: true, recipe: { select: { quantity: true, ingredient: { select: { costPrice: true } } } } },
           });
           if (!product) throw new Error(`Produto não encontrado: ${item.productId}`);
+          SaleService.requireMenuItem(product);
 
           const unitCost = recipeUnitCost(product.recipe, Number(product.costPrice));
           const totalPrice = item.quantity * item.unitPrice;
@@ -208,6 +209,13 @@ export class SaleService {
    }
   }
 
+  /** Vendas usam só itens do cardápio (preparados na hora), nunca os produtos de estoque. */
+  private static requireMenuItem(product: { name: string; trackStock: boolean }) {
+    if (product.trackStock) {
+      throw new AppError(`"${product.name}" é um produto de estoque. Cadastre-o no Cardápio para vendê-lo.`, 400, ErrorCodes.VALIDATION_ERROR);
+    }
+  }
+
   /** Avisa estoque baixo dos produtos vendidos e da matéria-prima das fichas técnicas deles. */
   private static async notifyLowStock(productIds: string[], tenantId: string) {
     const ingredients = await prisma.productIngredient.findMany({
@@ -300,9 +308,10 @@ export class SaleService {
       for (const item of parsed) {
         const product = await tx.product.findFirst({
           where: { id: item.productId, tenantId, deletedAt: null },
-          select: { costPrice: true, recipe: { select: { quantity: true, ingredient: { select: { costPrice: true } } } } },
+          select: { costPrice: true, name: true, trackStock: true, recipe: { select: { quantity: true, ingredient: { select: { costPrice: true } } } } },
         });
         if (!product) throw new AppError("Produto não encontrado", 404, ErrorCodes.NOT_FOUND);
+        SaleService.requireMenuItem(product);
 
         const unitCost = recipeUnitCost(product.recipe, Number(product.costPrice));
         const totalPrice = item.quantity * item.unitPrice;

@@ -152,6 +152,7 @@ model Product {
   tenant       Tenant      @relation(fields: [tenantId], references: [id])
   category     Category?   @relation(fields: [categoryId], references: [id])
   supplierRef  Supplier?   @relation(fields: [supplierId], references: [id])
+  image        ProductImage?
   stockEntries StockEntry[]
   stockExits   StockExit[]
   saleItems    SaleItem[]
@@ -182,6 +183,19 @@ model ProductIngredient {
   @@unique([productId, ingredientId])
   @@index([tenantId])
   @@index([ingredientId])
+}
+
+// Foto do item do cardápio, em bytes (a Vercel não guarda arquivos). Fica fora de Product para as listas não carregarem imagens.
+model ProductImage {
+  productId String   @id
+  tenantId  String
+  mime      String
+  data      Bytes
+  updatedAt DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
 }
 
 // Rascunho da contagem de estoque (quantidades digitadas e ainda não aplicadas): um por loja.

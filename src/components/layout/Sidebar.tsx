@@ -20,11 +20,13 @@ import {
   Zap,
   TrendingUp,
   ShieldCheck,
+  UtensilsCrossed,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
 const NAV_ITEMS: { href: string; label: string; icon: React.ElementType; also?: string[] }[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/menu", label: "Cardápio", icon: UtensilsCrossed },
   // Produtos e entradas ficam juntos, em abas, sob o menu Estoque.
   { href: "/products", label: "Estoque", icon: Package, also: ["/inventory/entries", "/inventory/suppliers", "/inventory/count"] },
   { href: "/inventory/exits", label: "Saídas", icon: ArrowUpFromLine },

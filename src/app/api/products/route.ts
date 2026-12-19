@@ -19,6 +19,7 @@ const createProductSchema = z.object({
   minStockLevel: z.number().int().min(0).optional(),
   unit: z.string().optional(),
   supplierId: z.string().min(1).nullish(),
+  imageData: z.string().max(450_000, "Foto muito grande").nullish(),
 });
 
 export async function GET(req: NextRequest) {
@@ -33,6 +34,7 @@ export async function GET(req: NextRequest) {
       category: searchParams.get("category") ?? undefined,
       lowStock: searchParams.get("lowStock") === "true",
       status: (searchParams.get("status") as "ACTIVE" | "INACTIVE") || undefined,
+      kind: (["menu", "stock"].includes(searchParams.get("kind") ?? "") ? searchParams.get("kind") : undefined) as "menu" | "stock" | undefined,
       page: parseInt(searchParams.get("page") ?? "1"),
       limit: parseInt(searchParams.get("limit") ?? "20"),
     };

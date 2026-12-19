@@ -32,13 +32,17 @@ export interface RecipeLineView {
   quantity: number;
   amount: number | null;
   unit: string | null;
-  ingredient: { name: string; unit: string };
+  ingredient: { name: string; unit: string; stockQuantity?: number };
 }
 
 export interface ProductWithCategory extends Omit<PrismaProduct, 'costPrice' | 'salePrice' | 'profitMargin'> {
   category?: Partial<PrismaCategory> | null;
   /** Ficha técnica (matéria-prima por unidade vendida). */
   recipe?: RecipeLineView[];
+  /** Foto do item (endereço da imagem) ou null. */
+  imageUrl: string | null;
+  /** Itens do cardápio com ficha: quantas unidades dá para vender com o estoque atual. */
+  available?: number | null;
   /** Fornecedor habitual do produto. */
   supplier?: { id: string; name: string } | null;
   /** Última entrada de estoque (compra) deste produto. */
@@ -53,6 +57,8 @@ export interface ProductFilters {
   category?: string;
   lowStock?: boolean;
   status?: ProductStatus;
+  /** "menu" = itens do cardápio (preparados na hora); "stock" = produtos que controlam estoque. */
+  kind?: "menu" | "stock";
   page?: number;
   limit?: number;
 }
@@ -71,6 +77,8 @@ export interface CreateProductInput {
   minStockLevel?: number;
   unit?: string;
   supplierId?: string | null;
+  /** Foto como data URL (JPG/PNG/WebP); null remove a foto. */
+  imageData?: string | null;
 }
 
 export interface CreateSaleInput {

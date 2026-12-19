@@ -13,10 +13,36 @@ import { recipeUnitCost } from "@/lib/recipe";
 import { toStockQuantity, unitLabel } from "@/lib/units";
 import { SupplierService } from "./supplier.service";
 
-/** supplierRef (relação) -> supplier ({ id, name }) na resposta da API. */
-function withSupplier<T extends object>(p: T): Omit<T, "supplierRef"> & { supplier: { id: string; name: string } | null } {
-  const { supplierRef, ...rest } = p as T & { supplierRef?: { id: string; name: string } | null };
-  return { ...rest, supplier: supplierRef ?? null };
+/** supplierRef -> supplier ({ id, name }) e image -> imageUrl (endereço da foto) na resposta da API. */
+function withSupplier<T extends object>(p: T): Omit<T, "supplierRef" | "image"> & { supplier: { id: string; name: string } | null; imageUrl: string | null } {
+  const { supplierRef, image, ...rest } = p as T & { supplierRef?: { id: string; name: string } | null; image?: { updatedAt: Date } | null };
+  const id = (rest as unknown as { id: string }).id;
+  return { ...rest, supplier: supplierRef ?? null, imageUrl: image ? `/api/products/${id}/image?v=${image.updatedAt.getTime()}` : null };
+}
+
+const IMAGE_RE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
+const MAX_IMAGE_BYTES = 300_000;
+
+function parseImage(imageData: string): { mime: string; data: Buffer } {
+  const m = IMAGE_RE.exec(imageData);
+  if (!m) throw new AppError("Foto inválida: use JPG, PNG ou WebP", 400, ErrorCodes.VALIDATION_ERROR);
+  const data = Buffer.from(m[2], "base64");
+  if (data.length > MAX_IMAGE_BYTES) throw new AppError("Foto muito grande (máximo 300 KB)", 400, ErrorCodes.VALIDATION_ERROR);
+  return { mime: m[1], data };
+}
+
+/** Grava (data URL) ou remove (null) a foto de um item. */
+async function saveImage(productId: string, tenantId: string, imageData: string | null) {
+  if (imageData === null) {
+    await prisma.productImage.deleteMany({ where: { productId, tenantId } });
+    return;
+  }
+  const { mime, data } = parseImage(imageData);
+  await prisma.productImage.upsert({
+    where: { productId },
+    create: { productId, tenantId, mime, data },
+    update: { mime, data },
+  });
 }
 
 /** Última entrada de estoque de cada produto (data, quantidade, custo e fornecedor). */
@@ -36,9 +62,11 @@ type RecipeRowData = { ingredientId: string; quantity: number; amount: number; u
 
 /** Decimal -> number na ficha técnica devolvida pela API. */
 function serializeRecipe<T extends object>(p: T): T {
-  const rec = (p as { recipe?: Array<{ amount: unknown }> }).recipe;
+  const rec = (p as { recipe?: Array<{ amount: unknown; quantity: number; ingredient?: { stockQuantity?: number } }> }).recipe;
   if (!rec) return p;
-  return { ...p, recipe: rec.map((r) => ({ ...r, amount: r.amount == null ? null : Number(r.amount) })) };
+  // Quantas unidades dá para vender com a matéria-prima em estoque (null = sem ficha técnica).
+  const available = rec.length === 0 ? null : Math.min(...rec.map((r) => Math.floor((r.ingredient?.stockQuantity ?? 0) / r.quantity)));
+  return { ...p, available, recipe: rec.map((r) => ({ ...r, amount: r.amount == null ? null : Number(r.amount) })) };
 }
 import { NotificationService } from "./notification.service";
 
@@ -47,7 +75,7 @@ export class ProductService {
     filters: ProductFilters,
     tenantId: string
   ): Promise<{ products: ProductWithCategory[]; total: number; page: number; totalPages: number }> {
-    const { search, category, lowStock, status, page = 1, limit = 20 } = filters;
+    const { search, category, lowStock, status, kind, page = 1, limit = 20 } = filters;
     const skip = (page - 1) * limit;
 
     const where: Prisma.ProductWhereInput = {
@@ -55,6 +83,8 @@ export class ProductService {
       deletedAt: null,
       ...(status ? { status } : { status: "ACTIVE" }),
       ...(category ? { categoryId: category } : {}),
+      // Cardápio = itens preparados na hora; Estoque = produtos que controlam estoque.
+      ...(kind === "menu" ? { trackStock: false } : kind === "stock" ? { trackStock: true } : {}),
       ...(search
         ? {
             OR: [
@@ -69,8 +99,9 @@ export class ProductService {
         where,
         include: {
           category: { select: { id: true, name: true, color: true } },
-          recipe: { select: { ingredientId: true, quantity: true, amount: true, unit: true, ingredient: { select: { name: true, unit: true } } } },
+          recipe: { select: { ingredientId: true, quantity: true, amount: true, unit: true, ingredient: { select: { name: true, unit: true, stockQuantity: true } } } },
         supplierRef: { select: { id: true, name: true } },
+        image: { select: { updatedAt: true } },
         },
         orderBy: { updatedAt: "desc" },
         skip,
@@ -155,8 +186,9 @@ export class ProductService {
       where: { id, tenantId, deletedAt: null },
       include: {
         category: { select: { id: true, name: true, color: true } },
-        recipe: { select: { ingredientId: true, quantity: true, amount: true, unit: true, ingredient: { select: { name: true, unit: true } } } },
+        recipe: { select: { ingredientId: true, quantity: true, amount: true, unit: true, ingredient: { select: { name: true, unit: true, stockQuantity: true } } } },
         supplierRef: { select: { id: true, name: true } },
+        image: { select: { updatedAt: true } },
       },
     });
 
@@ -184,6 +216,7 @@ export class ProductService {
       await planEnforcer.checkProductLimit(tenantId);
 
       if (validated.supplierId) await SupplierService.requireName(validated.supplierId, tenantId);
+      if (validated.imageData) parseImage(validated.imageData); // valida antes de criar
       const lines = validated.ingredients ?? [];
       if (lines.length > 0 && validated.trackStock) {
         throw new AppError("Ficha técnica só vale para produto preparado na hora", 400, ErrorCodes.VALIDATION_ERROR);
@@ -226,12 +259,8 @@ export class ProductService {
         },
       });
 
-      return {
-        ...product,
-        costPrice: Number(product.costPrice),
-        salePrice: Number(product.salePrice),
-        profitMargin: Number(product.profitMargin),
-      } as ProductWithCategory;
+      if (validated.imageData) await saveImage(product.id, tenantId, validated.imageData);
+      return (await ProductService.getProductById(product.id, tenantId))!;
     } catch (error) {
       if (error instanceof AppError) throw error;
       console.error("❌ Erro ao criar produto:", error);
@@ -251,6 +280,7 @@ export class ProductService {
     if (!existing) throw new AppError("Produto não encontrado", 404, ErrorCodes.NOT_FOUND);
 
     if (data.supplierId) await SupplierService.requireName(data.supplierId, tenantId);
+    if (data.imageData) parseImage(data.imageData);
     const nextTrackStock = data.trackStock ?? existing.trackStock;
     const lines = data.ingredients ?? [];
     if (lines.length > 0 && nextTrackStock) {
@@ -313,12 +343,15 @@ export class ProductService {
       ]);
     }
 
+    if (data.imageData !== undefined) await saveImage(id, tenantId, data.imageData);
+
     const product = await prisma.product.findFirst({
       where: { id, tenantId },
       include: {
         category: { select: { id: true, name: true, color: true } },
-        recipe: { select: { ingredientId: true, quantity: true, amount: true, unit: true, ingredient: { select: { name: true, unit: true } } } },
+        recipe: { select: { ingredientId: true, quantity: true, amount: true, unit: true, ingredient: { select: { name: true, unit: true, stockQuantity: true } } } },
         supplierRef: { select: { id: true, name: true } },
+        image: { select: { updatedAt: true } },
       },
     });
     if (!product) {
@@ -332,7 +365,8 @@ export class ProductService {
         action: "UPDATE",
         entity: "Product",
         entityId: product.id,
-        details: data as Prisma.InputJsonValue,
+        // A foto (base64) não vai para o log.
+        details: { ...data, imageData: data.imageData === undefined ? undefined : data.imageData === null ? null : "(foto)" } as Prisma.InputJsonValue,
       },
     });
 
@@ -344,6 +378,42 @@ export class ProductService {
       salePrice: Number(product.salePrice),
       profitMargin: Number(product.profitMargin),
     }) as unknown as ProductWithCategory;
+  }
+
+  /**
+   * Cardápio a partir do estoque: cada produto de estoque com preço de venda vira um item
+   * (ficha técnica = 1 unidade do produto). Quem já tem item com o mesmo nome é ignorado.
+   */
+  static async importMenuFromStock(tenantId: string, userId?: string) {
+    const [stock, menu] = await Promise.all([
+      prisma.product.findMany({
+        where: { tenantId, deletedAt: null, status: "ACTIVE", trackStock: true, salePrice: { gt: 0 } },
+        select: { id: true, name: true, unit: true, salePrice: true, description: true },
+        orderBy: { name: "asc" },
+      }),
+      prisma.product.findMany({ where: { tenantId, deletedAt: null, trackStock: false }, select: { name: true } }),
+    ]);
+    const existing = new Set(menu.map((m) => m.name.toLowerCase()));
+    let created = 0;
+    let skipped = 0;
+    for (const p of stock) {
+      if (existing.has(p.name.toLowerCase())) { skipped++; continue; }
+      await ProductService.createProduct(
+        {
+          name: p.name,
+          description: p.description ?? undefined,
+          trackStock: false,
+          costPrice: 0,
+          salePrice: Number(p.salePrice),
+          stockQuantity: 0,
+          ingredients: [{ ingredientId: p.id, amount: 1, unit: p.unit }],
+        },
+        tenantId,
+        userId
+      );
+      created++;
+    }
+    return { created, skipped };
   }
 
   static async deleteProduct(

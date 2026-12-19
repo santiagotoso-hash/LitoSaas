@@ -36,6 +36,7 @@ export const productSchema = z.object({
   minStockLevel: z.number().int().min(0).default(5),
   unit: z.string().default("un"),
   supplierId: z.string().min(1).nullish(),
+  imageData: z.string().max(450_000, "Foto muito grande").nullish(),
 });
 
 export const saleItemSchema = z.object({

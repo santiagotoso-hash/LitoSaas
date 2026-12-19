@@ -14,8 +14,8 @@ import { CustomerFormModal, fetchCustomers } from "@/components/customers/Custom
 type ProductOption = {
   id: string;
   name: string;
-  stockQuantity: number;
-  trackStock: boolean;
+  /** Quantas unidades dá para fazer com a matéria-prima em estoque (null = sem ficha técnica). */
+  available: number | null;
   costPrice: number;
   salePrice: number;
 };
@@ -27,8 +27,8 @@ const inputClass =
 const labelClass = "text-xs font-medium text-muted-foreground";
 
 async function fetchProducts(): Promise<ProductOption[]> {
-  const res = await fetch("/api/products?limit=1000");
-  if (!res.ok) throw new Error("Erro ao carregar produtos");
+  const res = await fetch("/api/products?kind=menu&limit=1000");
+  if (!res.ok) throw new Error("Erro ao carregar o cardápio");
   return (await res.json()).data;
 }
 
@@ -86,8 +86,8 @@ export default function NewSalePage() {
     for (const row of rows) {
       const product = findProduct(row.productId);
       if (!product) return void toast.error("Selecione o produto em todos os itens");
-      if (product.trackStock && Number(row.quantity) > product.stockQuantity) {
-        return void toast.error(`Estoque insuficiente para "${product.name}": disponível ${product.stockQuantity}`);
+      if (product.available !== null && Number(row.quantity) > product.available) {
+        return void toast.error(`Ingredientes insuficientes para "${product.name}": dá para fazer ${product.available}`);
       }
     }
     if (discountValue > subtotal) return void toast.error("O desconto não pode ser maior que o subtotal");
@@ -169,13 +169,13 @@ export default function NewSalePage() {
         </div>
 
         <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-foreground">Produtos</h2>
+          <h2 className="text-sm font-semibold text-foreground">Itens do cardápio</h2>
           {rows.map((row) => {
             const product = findProduct(row.productId);
             return (
               <div key={row.key} className="grid grid-cols-12 gap-3 items-end">
                 <label className="col-span-12 md:col-span-6">
-                  <span className={labelClass}>Produto *</span>
+                  <span className={labelClass}>Item *</span>
                   <select required disabled={isLoading} value={row.productId} className={inputClass}
                     onChange={(e) => updateRow(row.key, {
                       productId: e.target.value,
@@ -184,15 +184,15 @@ export default function NewSalePage() {
                     <option value="">{isLoading ? "Carregando..." : "Selecione..."}</option>
                     {products?.map((p) => (
                       <option key={p.id} value={p.id}
-                        disabled={p.id !== row.productId && ((p.trackStock && p.stockQuantity === 0) || rows.some((r) => r.productId === p.id))}>
-                        {p.name} — {!p.trackStock ? "preparado na hora" : p.stockQuantity === 0 ? "sem estoque" : `${p.stockQuantity} em estoque`}
+                        disabled={p.id !== row.productId && (p.available === 0 || rows.some((r) => r.productId === p.id))}>
+                        {p.name}{p.available === null ? "" : p.available === 0 ? " — sem ingredientes" : ` — ${p.available} disponíveis`}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label className="col-span-4 md:col-span-2">
                   <span className={labelClass}>Qtd. *</span>
-                  <input type="number" required min="1" step="1" max={product?.trackStock ? product.stockQuantity : undefined} value={row.quantity} className={inputClass}
+                  <input type="number" required min="1" step="1" max={product?.available ?? undefined} value={row.quantity} className={inputClass}
                     onChange={(e) => updateRow(row.key, { quantity: e.target.value })} />
                 </label>
                 <label className="col-span-6 md:col-span-3">
@@ -213,7 +213,7 @@ export default function NewSalePage() {
           <button type="button"
             onClick={() => setRows((all) => [...all, { key: nextKey.current++, productId: "", quantity: "1", unitPrice: "" }])}
             className="flex items-center gap-1.5 text-xs font-medium text-primary hover:underline">
-            <Plus className="w-3.5 h-3.5" /> Adicionar produto
+            <Plus className="w-3.5 h-3.5" /> Adicionar item
           </button>
         </div>
 
